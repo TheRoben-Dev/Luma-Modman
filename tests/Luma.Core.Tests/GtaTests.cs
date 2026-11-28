@@ -271,7 +271,7 @@ public sealed class GtaTests : IDisposable
         Assert.False(SteamLaunchOptions.HasWrapper("gamemoderun %command%"));
     }
 
-    [Fact]
+    [LinuxFact]
     public void LaunchOptionsAreWrittenIntoEveryAccount()
     {
         var home = Path.Combine(_dir, "home");
