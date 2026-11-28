@@ -453,7 +453,20 @@ public partial class Main : Control
             Error("Pick a game that can be modded first, then drop its mods on Luma.");
             return;
         }
+        // All parts of a split archive dropped together install once, from the first part.
+        list = list.Select(f => File.Exists(f) && Luma.Core.Mods.Archive.IsLaterPart(f) ? FirstPartOrSelf(f) : f).Distinct().ToList();
         AppLog.Info($"dropped {list.Count} file(s) for {game.Key}");
+        static string FirstPartOrSelf(string f)
+        {
+            try
+            {
+                return Luma.Core.Mods.Archive.FirstPart(f);
+            }
+            catch (InvalidDataException)
+            {
+                return f;  // installing it explains which part is missing
+            }
+        }
         void Next(int i)
         {
             if (i >= list.Count)

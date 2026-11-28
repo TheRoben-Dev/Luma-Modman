@@ -139,6 +139,14 @@ public sealed record GameProfile
     public List<string> IgnoreFiles { get; init; } = new();
 
     /// <summary>
+    /// Archive types the game loads as they are (Battle Brothers' .zip, Euro Truck Simulator's .scs and
+    /// .zip). A download holding such files is unpacked so they go in as they are; a download that is
+    /// itself one of them (a .zip with the mod's folders) goes in without unpacking. Archives inside are
+    /// never unwrapped for these games.
+    /// </summary>
+    public List<string> KeepArchives { get; init; } = new();
+
+    /// <summary>
     /// The player may have a stand-in profile for this game from before Luma had it (in their own games
     /// folder): it is renamed to *.json.old once, so this one is used.
     /// </summary>

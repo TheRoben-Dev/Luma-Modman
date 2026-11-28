@@ -60,7 +60,7 @@ Differences from Linux: games run directly (no Proton prefixes), so mods that go
 AppData use your own folders. Games are found in Steam (every library), the Epic Games Launcher,
 GOG Galaxy and Heroic. Mod files are linked in as symbolic links when Windows allows it
 (Developer Mode on), else as hard links, else copied; either way they come out again when the game
-closes. 7z and rar archives need 7-Zip, or Windows 11's built-in `tar`.
+closes.
 
 ## What it does
 

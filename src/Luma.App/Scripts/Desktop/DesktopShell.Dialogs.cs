@@ -1102,7 +1102,7 @@ public partial class DesktopShell
             ModeOverridesTitle = false,
             Title = title,
             Access = FileDialog.AccessEnum.Filesystem,
-            Filters = ["*.zip, *.7z, *.rar ; Mod archives"],
+            Filters = [Archive.PickerFilter],
             UseNativeDialog = NativeFileDialogs,
             Transient = true,
             Exclusive = true,

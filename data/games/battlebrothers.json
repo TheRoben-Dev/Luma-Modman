@@ -9,6 +9,7 @@
   ],
   "runtime": "proton",
   "modsPath": "data",
+  "keepArchives": [".zip"],
   "sites": {
     "nexus": "battlebrothers"
   },

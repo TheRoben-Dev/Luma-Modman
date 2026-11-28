@@ -3,6 +3,16 @@
 Player-facing changes per release. The section for a version opens its GitHub release notes and
 the in-app "What's new" page.
 
+## 0.24.0
+
+- Every common mod archive unpacks with nothing extra installed, on SteamOS, Bazzite and Windows alike: .zip, .7z (including BCJ2 and zstd), .rar from old RAR to RAR5 (solid too), .tar and .tar.gz/.xz/.bz2/.zst/.lz, and single .gz/.xz/.bz2/.zst files. Luma no longer depends on bsdtar or 7-Zip being on the system; it only falls back to them for rare packing methods.
+- Split archives: pick or drop any part (.part1.rar, .part02.rar, .r00, .7z.001, .z01) and the whole archive installs once. Only the first part shows in the file lists, and a missing part is named.
+- Downloads that wrap the real archive (a .zip holding just the mod's .7z and a readme) are unwrapped by themselves.
+- Japanese and other non-English file names in old zips come out right instead of garbled, and names Windows can't hold are fixed up there.
+- Clear messages instead of tool output: a password-protected archive, a download that didn't finish, a web page saved as a .zip, or not enough free space to unpack each say what to do.
+- Files without an archive name that are archives inside (some sites' downloads) are unpacked too.
+- Battle Brothers and Euro Truck / American Truck Simulator: mods those games load as .zip or .scs go in as they are instead of being unpacked.
+
 ## 0.23.0
 
 - GTA support: San Andreas (classic), San Andreas Definitive Edition, GTA IV Complete Edition, and GTA V in both editions, Legacy and Enhanced, each with its own profile.

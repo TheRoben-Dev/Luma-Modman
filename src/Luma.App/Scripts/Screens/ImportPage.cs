@@ -31,7 +31,7 @@ public partial class ImportPage : Screen
     {
         var dirs = new[] { "Downloads", "Desktop" }.Select(d => Path.Combine(Host.Paths.Home, d)).Where(Directory.Exists);
         return dirs.SelectMany(d => Directory.EnumerateFiles(d))
-            .Where(f => Archive.IsArchive(f) && Path.GetExtension(f).ToLowerInvariant() is ".zip" or ".7z" or ".rar")
+            .Where(Archive.IsPickable)
             .OrderByDescending(File.GetLastWriteTimeUtc)
             .Take(40);
     }
@@ -73,7 +73,7 @@ public partial class ImportPage : Screen
             }
             if (items.Count == 1)
             {
-                list.AddChild(UiTheme.Label("No .zip, .7z or .rar files in Downloads or on the Desktop yet.", UiTheme.SmallSize + 1, UiTheme.Dim, wrap: true));
+                list.AddChild(UiTheme.Label("No mod archives (.zip, .7z, .rar...) in Downloads or on the Desktop yet.", UiTheme.SmallSize + 1, UiTheme.Dim, wrap: true));
             }
         }
         Focus.Column(items);
