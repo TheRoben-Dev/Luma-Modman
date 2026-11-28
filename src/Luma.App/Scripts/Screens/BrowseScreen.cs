@@ -1,5 +1,6 @@
 using Luma.App.Ui;
 using Luma.Core.Sources;
+using Luma.Host;
 using Godot;
 
 namespace Luma.App.Screens;
@@ -11,15 +12,6 @@ namespace Luma.App.Screens;
 /// </summary>
 public partial class BrowseScreen : Screen
 {
-    /// <summary>What each site covers, by site id.</summary>
-    private static readonly Dictionary<string, string> About = new()
-    {
-        ["thunderstore"] = "Community mods, mostly for Unity games with BepInEx. No account needed.",
-        ["modio"] = "Mods published through the game's mod.io page. Needs a free mod.io key.",
-        ["curseforge"] = "Mods for many PC games. Needs a free CurseForge key.",
-        ["nexus"] = "The biggest mod site. Browse freely; downloads need a Nexus account.",
-    };
-
     private Control? _first;
 
     public override IEnumerable<(string Action, string Label)> Hints => [(Pad.Switch, "Switch game")];
@@ -57,8 +49,8 @@ public partial class BrowseScreen : Screen
                     _ when site.Id == "thunderstore" => ("Ready", UiTheme.Good),
                     _ => ready ? ("Ready", UiTheme.Good) : ("Set up", UiTheme.Warn),
                 };
-                var row = new ListRow(site.Name, About.GetValueOrDefault(site.Id, ""), status, color, null,
-                    () => App.Push(ready ? new SiteBrowsePage(site, game) : new SiteSetupPage(site)), $"{site.Name}  ·  {About.GetValueOrDefault(site.Id, "")}");
+                var row = new ListRow(site.Name, ModSites.About(site.Id), status, color, null,
+                    () => App.Push(ready ? new SiteBrowsePage(site, game) : new SiteSetupPage(site)), $"{site.Name}  ·  {ModSites.About(site.Id)}");
                 list.AddChild(row);
                 items.Add(row);
             }

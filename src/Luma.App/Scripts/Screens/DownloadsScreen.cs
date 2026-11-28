@@ -71,15 +71,7 @@ public partial class DownloadsScreen : Screen
         _first = rows.FirstOrDefault();
     }
 
-    private static string SiteName(string id) => id switch
-    {
-        "thunderstore" => "Thunderstore",
-        "nexus" => "Nexus Mods",
-        "modio" => "mod.io",
-        "curseforge" => "CurseForge",
-        "loader" => "GitHub",
-        _ => id,
-    };
+    private static string SiteName(string id) => id == "loader" ? "GitHub" : ModSites.DisplayName(id);
 
     private static (string, Color) Status(DownloadItem i) => i.State switch
     {

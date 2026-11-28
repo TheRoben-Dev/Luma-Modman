@@ -32,6 +32,18 @@ public sealed class ModManager
         _catalog == null ? [] : LoaderRules.WithRequired(game.Profile.AllLoaders, _catalog.Loaders).Select(id => _catalog.Loaders[id])
             .OrderBy(l => l.Id == game.Profile.Loader ? 0 : 1).ToList();
 
+    /// <summary>The Wine DLL overrides the game needs with its mods in: the profile's own and those of its loaders in the game.</summary>
+    public List<string> DllOverrides(DetectedGame game)
+    {
+        var overrides = game.Profile.DllOverrides.ToList();
+        var state = Store(game).State;
+        foreach (var loader in Loaders(game).Where(l => l.Id == game.Profile.Loader || LoaderInstaller.Installed(game, l, state)))
+        {
+            overrides.AddRange(loader.DllOverrides);
+        }
+        return overrides.Distinct().ToList();
+    }
+
     /// <summary>Needed mods that aren't installed, leaving out loaders (Luma installs those itself, from their official release).</summary>
     public List<(InstalledMod Mod, ModDependency Missing)> MissingDependencies(DetectedGame game)
     {
@@ -106,12 +118,15 @@ public sealed class ModManager
         Changed?.Invoke(game.Key);
     }
 
-    public DeployPlan Plan(DetectedGame game) => Deployer.Plan(Store(game), game.GameDir, ModsDir(game));
+    public DeployPlan Plan(DetectedGame game) => Deployer.Plan(Store(game), game.GameDir, ModsDir(game), game.Profile.SameByName.Count > 0 ? game.Profile.SameByName : null);
 
     /// <param name="temporary">For one game or tool run that takes them out again when it ends.</param>
     public DeployManifest Deploy(DetectedGame game, bool temporary = false)
     {
         var plan = Plan(game);
+        // Proxy loaders (dinput8.dll...) only load under Proton with a DLL override: put it in the prefix,
+        // so the mods also work when the game starts without Luma's launch option.
+        ProtonSetup.ApplyDllOverrides(game, DllOverrides(game));
         var m = Deployer.Deploy(plan, game.Key, Manifest(game), BackupDir(game)) with { Temporary = temporary, Pid = Environment.ProcessId };
         try
         {

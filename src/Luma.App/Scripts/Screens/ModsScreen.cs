@@ -69,7 +69,7 @@ public partial class ModsScreen : Screen, TouchScroll.IReorder
             title.AddChild(count);
         }
         var deployed = mods.IsDeployed(game);
-        var viaSteam = game.Install.LaunchOptions?.Contains(" run ", StringComparison.Ordinal) == true && game.Install.LaunchOptions.Contains("luma", StringComparison.OrdinalIgnoreCase);
+        var viaSteam = Host.LaunchReady(game);
         right.AddChild(UiTheme.Label(
             deployed ? "Mods are in the game now. Take them out to play without them."
             : viaSteam ? "Mods are linked in when the game starts from Steam and taken out when it closes."
@@ -93,6 +93,12 @@ public partial class ModsScreen : Screen, TouchScroll.IReorder
         if (ModActions.ScriptClashText(game) is { } clash)
         {
             var row = new ListRow($"Merge scripts with {game.Profile.ScriptMerge!.Tool}", clash, "Merge", UiTheme.Warn, null, () => ModActions.MergeScripts(game), clash);
+            scrollCol.AddChild(row);
+            items.Add(row);
+        }
+        if (GameRequirements.Missing(game) is { } req)
+        {
+            var row = new ListRow(req.Title, req.Message, GameRequirements.CanFetch(req) ? "Fix it" : "Website", UiTheme.Warn, null, () => ModActions.FixRequirement(game), req.Message);
             scrollCol.AddChild(row);
             items.Add(row);
         }
@@ -290,7 +296,7 @@ public partial class ModsScreen : Screen, TouchScroll.IReorder
                 items.Add(row);
             }
         }
-        if (state.Mods.Any(m => m.Site is "thunderstore" or "nexus" or "modio" or "curseforge"))
+        if (state.Mods.Any(m => ModSites.CanUpdate(m.Site)))
         {
             items.Add(Add(scrollCol, new ActionButton("Check for updates", () => ModActions.CheckUpdates(game), "Asks the mod sites for newer versions.")));
             if (ModActions.Updatable(game).Count is > 0 and var updates)
@@ -325,13 +331,9 @@ public partial class ModsScreen : Screen, TouchScroll.IReorder
 
     public static string SiteName(string id) => id switch
     {
-        "thunderstore" => "Thunderstore",
-        "nexus" => "Nexus Mods",
-        "modio" => "mod.io",
-        "curseforge" => "CurseForge",
         "local" => "Added by hand",
         "loader" => "Mod loader",
-        _ => id,
+        _ => ModSites.DisplayName(id),
     };
 
     private void Deploy(DetectedGame game) => App.Busy("Putting mods in the game…", (_, _) => Task.FromResult(Host.Mods.Deploy(game)), m =>

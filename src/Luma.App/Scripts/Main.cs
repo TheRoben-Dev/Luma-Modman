@@ -232,6 +232,10 @@ public partial class Main : Control
     /// <summary>Game scan, Nexus links, smoke test or update check: the same in both layouts.</summary>
     private void StartServices()
     {
+        if (Host != null)
+        {
+            Host.CliPath = ModActions.CliPath();
+        }
         // The cached list shows at once; a fresh scan replaces it in the background.
         ScanGames(quiet: true);
         StartNxmInbox();
@@ -932,6 +936,11 @@ public partial class Main : Control
                 d.GamesScanned();
             }
         }
+        if (!_steamSetupStarted)
+        {
+            _steamSetupStarted = true;
+            RunSteamSetup();
+        }
         var count = Host.Games.Games.Count;
         if (!quiet)
         {
@@ -940,6 +949,38 @@ public partial class Main : Control
         else if (count != before)
         {
             AppLog.Info($"scan changed the list: {before} -> {count}");
+        }
+    }
+
+    private bool _steamSetupStarted;
+
+    /// <summary>
+    /// The Steam and Proton setup Luma does by itself after the first scan: launch options for games with
+    /// mods (while Steam is closed), DLL overrides and runtimes in their prefixes.
+    /// </summary>
+    public async void RunSteamSetup()
+    {
+        if (Host == null || System.Environment.GetEnvironmentVariable("LUMA_FAKE_SITES") != null)
+        {
+            return;
+        }
+        foreach (var f in Host.Games.Catalog.Retired)
+        {
+            Success($"Luma now supports this game itself: your own {System.IO.Path.GetFileName(f)} is kept as {System.IO.Path.GetFileName(f)}.old and the built-in profile is used.");
+        }
+        var set = 0;
+        try
+        {
+            var host = Host;
+            set = await Task.Run(() => host.SetUpSteam());
+        }
+        catch (Exception e) when (IsUserFacing(e))
+        {
+            AppLog.Warn("steam setup: " + e.Message);
+        }
+        if (set > 0)
+        {
+            ScanGames(quiet: true);
         }
     }
 
@@ -1286,6 +1327,17 @@ public partial class Main : Control
                 Callable.From(() => Toast($"{item.ModName} has install options. Choose them in Downloads.")).CallDeferred();
             }
         };
+        Host.SetupNotice += (text, ok) => Callable.From(() =>
+        {
+            if (ok)
+            {
+                Success(text);
+            }
+            else
+            {
+                Error(text);
+            }
+        }).CallDeferred();
         Host.LoaderQueued += (loader, mod) => Callable.From(() =>
             Success(mod != null ? $"{mod} needs {loader.Name}: installing it too" : $"Installing {loader.Name}")).CallDeferred();
         Host.StartAutoInstall();

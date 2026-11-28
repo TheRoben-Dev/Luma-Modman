@@ -28,6 +28,10 @@ public sealed class GameLibrary
     {
         _paths = paths;
         Catalog = GameCatalog.Load(Path.Combine(paths.Config, "games"));
+        foreach (var f in Catalog.Retired)
+        {
+            AppLog.Info($"game profile: {f} replaced by Luma's built-in profile (kept as {Path.GetFileName(f)}.old)");
+        }
         foreach (var p in Catalog.Problems)
         {
             AppLog.Warn("game profile: " + p);

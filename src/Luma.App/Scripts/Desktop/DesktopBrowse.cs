@@ -252,14 +252,7 @@ public partial class DesktopBrowse : VBoxContainer
         _current = site;
         _account.Visible = SiteKeys.NeedsKey(site);
         _search.PlaceholderText = $"Search {site.Name} for {_game?.Title} mods";
-        _credit.Text = site.Id switch
-        {
-            "thunderstore" => "Results from Thunderstore (thunderstore.io). Mods belong to their authors.",
-            "nexus" => "Results from Nexus Mods (nexusmods.com). Mods belong to their authors.",
-            "modio" => "Results from mod.io. Mods belong to their authors.",
-            "curseforge" => "Results from CurseForge. Mods belong to their authors.",
-            _ => "",
-        };
+        _credit.Text = ModSites.Credit(site.Id);
         if (!site.Ready)
         {
             ShowSetup(site);

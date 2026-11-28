@@ -391,7 +391,7 @@
     "name": "Script Hook V",
     "source": "page:http://www.dev-c.com/gtav/scripthookv/",
     "asset": "/ScriptHookV_[\\d._]+\\.zip$",
-    "about": "Script loader for GTA V Story Mode.",
+    "about": "Script loader for GTA V Story Mode (Legacy and Enhanced share one download).",
     "dllOverrides": [
       "dinput8=n,b"
     ],
@@ -404,7 +404,8 @@
     ],
     "aliases": [
       "Script Hook V",
-      "ScriptHookV"
+      "ScriptHookV",
+      "SHV"
     ]
   },
   {
@@ -432,8 +433,8 @@
     "id": "asi-loader",
     "name": "Ultimate ASI Loader",
     "source": "github:ThirteenAG/Ultimate-ASI-Loader",
-    "asset": "^Ultimate-ASI-Loader_x64\\.zip$",
-    "about": "Loads .asi plugins (fixes, widescreen, scripts).",
+    "asset": "^Ultimate-ASI-Loader(-NoPDB)?_x64\\.zip$",
+    "about": "Loads .asi plugins (fixes, widescreen, scripts) in 64-bit games.",
     "dllOverrides": [
       "dinput8=n,b"
     ],
@@ -442,6 +443,10 @@
     "aliases": [
       "Ultimate ASI Loader",
       "ASI Loader"
+    ],
+    "installDir": "{exeDir}",
+    "signatures": [
+      "*.asi"
     ]
   },
   {
@@ -752,6 +757,223 @@
     "aliases": [
       "Script Merger",
       "Witcher 3 Mod Manager"
+    ]
+  },
+  {
+    "id": "asi-loader-x86",
+    "name": "Ultimate ASI Loader (32-bit)",
+    "source": "github:ThirteenAG/Ultimate-ASI-Loader",
+    "asset": "^Ultimate-ASI-Loader(-NoPDB)?\\.zip$",
+    "about": "Loads .asi plugins in 32-bit games (GTA San Andreas, Vice City, III).",
+    "dllOverrides": [
+      "dinput8=n,b"
+    ],
+    "anchor": "dinput8.dll",
+    "sharedAnchor": true,
+    "installDir": "{exeDir}",
+    "signatures": [
+      "*.asi"
+    ],
+    "aliases": [
+      "Ultimate ASI Loader",
+      "ASI Loader",
+      "Silent's ASI Loader"
+    ]
+  },
+  {
+    "id": "cleo5",
+    "name": "CLEO 5",
+    "source": "github:cleolibrary/CLEO5",
+    "asset": "^SA\\.CLEO-v[\\d.]+\\.zip$",
+    "about": "Runs CLEO scripts (.cs) in GTA San Andreas, also from ModLoader folders.",
+    "anchor": "CLEO.asi",
+    "sharedAnchor": true,
+    "installDir": "{exeDir}",
+    "detect": [
+      "{exeDir}/CLEO.asi",
+      "{exeDir}/cleo.asi"
+    ],
+    "requires": [
+      "asi-loader-x86"
+    ],
+    "signatures": [
+      "*.cs",
+      "*.cleo",
+      "/cleo/"
+    ],
+    "aliases": [
+      "CLEO 5",
+      "CLEO",
+      "CLEO 4",
+      "CLEO Library"
+    ]
+  },
+  {
+    "id": "modloader",
+    "name": "Mod Loader",
+    "source": "github:thelink2012/modloader",
+    "asset": "^modloader\\.zip$",
+    "about": "Loads GTA San Andreas mods from modloader/<mod> folders without touching game files.",
+    "anchor": "modloader.asi",
+    "sharedAnchor": true,
+    "installDir": "{exeDir}",
+    "detect": [
+      "{exeDir}/modloader.asi"
+    ],
+    "requires": [
+      "asi-loader-x86"
+    ],
+    "aliases": [
+      "Mod Loader",
+      "modloader",
+      "San Andreas Mod Loader"
+    ]
+  },
+  {
+    "id": "cleo-redux",
+    "name": "CLEO Redux",
+    "source": "github:cleolibrary/CLEO-Redux",
+    "asset": "^cleo_redux_[\\d.]+\\.x64\\.zip$",
+    "about": "Runs CLEO and JavaScript scripts in the Definitive Edition GTAs.",
+    "anchor": "cleo_redux64.asi",
+    "sharedAnchor": true,
+    "installDir": "{exeDir}",
+    "detect": [
+      "{exeDir}/cleo_redux64.asi"
+    ],
+    "requires": [
+      "asi-loader"
+    ],
+    "signatures": [
+      "/cleo/"
+    ],
+    "aliases": [
+      "CLEO Redux",
+      "CLEO.Redux"
+    ]
+  },
+  {
+    "id": "shvdn",
+    "name": "Script Hook V .NET",
+    "source": "github:scripthookvdotnet/scripthookvdotnet-nightly",
+    "asset": "^ScriptHookVDotNet-v[\\d.]+-nightly\\.\\d+\\.zip$",
+    "about": "Runs C# and VB .NET scripts in GTA V Legacy (nightly build: the stable one is broken on current patches).",
+    "anchor": "ScriptHookVDotNet3.dll",
+    "sharedAnchor": true,
+    "detect": [
+      "ScriptHookVDotNet3.dll"
+    ],
+    "requires": [
+      "scripthookv"
+    ],
+    "signatures": [
+      "/scripts/"
+    ],
+    "prefixDeps": [
+      "dotnet48",
+      "vcrun2022"
+    ],
+    "aliases": [
+      "Script Hook V .NET",
+      "ScriptHookVDotNet",
+      "SHVDN",
+      "Community Script Hook V .NET"
+    ]
+  },
+  {
+    "id": "shvdn-enhanced",
+    "name": "Script Hook V .NET Enhanced",
+    "source": "github:Chiheb-Bacha/ScriptHookVDotNetEnhanced",
+    "asset": "^ScriptHookVDotNetEnhanced-v[\\d.]+\\.zip$",
+    "about": "Runs C# and VB .NET scripts in GTA V Enhanced.",
+    "anchor": "ScriptHookVDotNet3.dll",
+    "sharedAnchor": true,
+    "detect": [
+      "ScriptHookVDotNet3.dll"
+    ],
+    "requires": [
+      "scripthookv"
+    ],
+    "signatures": [
+      "/scripts/"
+    ],
+    "prefixDeps": [
+      "dotnet48",
+      "vcrun2022"
+    ],
+    "aliases": [
+      "Script Hook V .NET Enhanced",
+      "Script Hook V .NET",
+      "ScriptHookVDotNet",
+      "SHVDN"
+    ]
+  },
+  {
+    "id": "simple-mods-loader",
+    "name": "Simple Mods Loader",
+    "source": "https://www.gta5-mods.com/tools/simple-mods-loader-enhanced",
+    "about": "Loads GTA V's mods folder (Legacy and Enhanced) without OpenIV.",
+    "signatures": [
+      "/mods/update/",
+      "/mods/x64",
+      "/mods/dlcpacks/"
+    ],
+    "aliases": [
+      "Simple Mods Loader",
+      "OpenIV.asi",
+      "OpenIV ASI Loader",
+      "asiloader"
+    ]
+  },
+  {
+    "id": "fusionfix",
+    "name": "FusionFix",
+    "source": "github:ThirteenAG/GTAIV.EFLC.FusionFix",
+    "asset": "^GTAIV\\.EFLC\\.FusionFix\\.zip$",
+    "about": "Fixes and restores GTA IV, loads .asi plugins and the update folder for mods.",
+    "dllOverrides": [
+      "dinput8=n,b"
+    ],
+    "anchor": "GTAIV.EFLC.FusionFix.asi",
+    "installDir": "{exeDir}/plugins",
+    "detect": [
+      "{exeDir}/plugins/GTAIV.EFLC.FusionFix.asi"
+    ],
+    "signatures": [
+      "*.asi",
+      "/update/"
+    ],
+    "aliases": [
+      "FusionFix",
+      "GTAIV.EFLC.FusionFix",
+      "Fusion Fix"
+    ]
+  },
+  {
+    "id": "iv-sdk-dotnet",
+    "name": "IV-SDK .NET",
+    "source": "github:ClonkAndre/IV-SDK-DotNet",
+    "asset": "^IV-SDK\\.NET\\.v[\\d.]+\\.zip$",
+    "about": "Runs .NET scripts in GTA IV.",
+    "anchor": "IVSDKDotNet.asi",
+    "installDir": "{exeDir}",
+    "detect": [
+      "{exeDir}/IVSDKDotNet.asi"
+    ],
+    "requires": [
+      "fusionfix"
+    ],
+    "signatures": [
+      "/ivsdkdotnet/scripts/"
+    ],
+    "prefixDeps": [
+      "dotnet48",
+      "vcrun2022"
+    ],
+    "aliases": [
+      "IV-SDK .NET",
+      "IVSDKDotNet",
+      "IV SDK .NET"
     ]
   }
 ]

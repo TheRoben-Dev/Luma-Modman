@@ -276,6 +276,20 @@ public partial class SmokeTest : Node
                 ? null : "the collection's profile wasn't made");
         Step("collection-result", () => Press(Pad.Back), wait: 1.0, tab: "Mods");
         // A game with anti-cheat shows why it can't be modded instead of mod actions.
+        // GTA San Andreas from Steam (3.0, not downgraded): the Mods tab offers the 1.0 downgrader, and
+        // Browse has the GTA sites (offline stand-ins).
+        Step("gta-add", AddFakeGta, wait: 2.5, tab: "Mods");
+        Step("gta-pick", () => Main.Instance.SetActiveGame("steam:12120"), wait: 1.5, tab: "Mods", check: () => HasText("San Andreas needs version 1.0"));
+        Step("gta-fix-row", () => FindFocusable(GetTree().Root, "Script mods, CLEO and Mod Loader")?.GrabFocus(), wait: 0.6, expect: "Script mods, CLEO");
+        Step("gta-fix", () => Press(Pad.Accept), wait: 0.8, check: () => HasText("GTA SA Open Downgrader"));
+        Step("gta-fix-later", () => Press(Pad.Back), wait: 0.6, tab: "Mods");
+        Step("gta-browse", () => Main.Instance.SwitchTab("Browse"), wait: 1.0, tab: "Browse", check: () => HasText("GTAinside"));
+        Step("gta-site", () =>
+        {
+            FindFocusable(GetTree().Root, "GTAinside")?.GrabFocus();  // first now: Nexus without an account comes last
+            Press(Pad.Accept);
+        }, wait: 2.0, check: () => HasText("SA_DirectX 2.0"));
+        Step("gta-site-back", () => Press(Pad.Back), wait: 0.8, tab: "Browse");
         Step("pick-not-moddable", () =>
         {
             Key(Godot.Key.G);
@@ -760,10 +774,41 @@ public partial class SmokeTest : Node
             Host().Mods.Store(Host().ActiveGame!).State is var st && st.Active.Contains("(collection)") && st.Order.Count(e => e.Id.StartsWith("nexus:", StringComparison.Ordinal)) >= 3 ? null : "the collection's profile with its optional mod wasn't made");
         Step("desktop-collection-close", () => All(GetTree().Root).OfType<Button>().FirstOrDefault(b => b.Text == "Done" && b.IsVisibleInTree())?.EmitSignal(BaseButton.SignalName.Pressed), wait: 0.8, check: NoDialogs);
         Step("desktop-browse-nexus", () => Key(Godot.Key.Key2, ctrl: true), wait: 2.0, tab: "Browse");
+        Step("desktop-gta", () => { AddFakeGta(); }, wait: 2.5);
+        Step("desktop-gta-pick", () => Shell().PickGame("Grand Theft Auto: San Andreas"), wait: 2.5, tab: "Mods", check: () =>
+            HasText("San Andreas needs version 1.0"));
+        Step("desktop-gta-banner", () => { }, wait: 3.0, tab: "Mods", check: () => HasText("San Andreas needs version 1.0"));
+        Step("desktop-gta-fix", () => FindButton("Get GTA SA Open Downgrader…")?.EmitSignal(BaseButton.SignalName.Pressed), wait: 1.0, check: () => HasText("Download and start GTA SA Open Downgrader"));
+        Step("desktop-gta-fix-close", () => Key(Godot.Key.Escape), wait: 0.8, check: NoDialogs);
+        Step("desktop-gta-browse", () => Key(Godot.Key.Key2, ctrl: true), wait: 2.5, tab: "Browse", check: () => HasText("2 mods on GTAinside"));
         Step("desktop-not-moddable", () => Shell().PickGame("Marvel Rivals"), wait: 1.5, tab: "Mods", check: NoController);
     }
 
     private static Luma.Host.AppHost Host() => Main.Instance.Host!;
+
+    /// <summary>Some visible label or button shows <paramref name="text"/> (null), else a failure.</summary>
+    private string? HasText(string text) =>
+        All(GetTree().Root).Any(n => n is CanvasItem { } c && c.IsVisibleInTree() && n switch
+        {
+            Label l => l.Text.Contains(text, StringComparison.Ordinal),
+            RichTextLabel r => r.GetParsedText().Contains(text, StringComparison.Ordinal),
+            Button b => b.Text.Contains(text, StringComparison.Ordinal) || b.TooltipText.Contains(text, StringComparison.Ordinal),
+            Control k => k.TooltipText.Contains(text, StringComparison.Ordinal),
+            _ => false,
+        }) ? null : $"nothing shows '{text}'";
+
+    /// <summary>Adds GTA San Andreas (the Steam 3.0 layout) to the fake Steam library and scans again.</summary>
+    private static void AddFakeGta()
+    {
+        var home = Host().Paths.Home;
+        var steamapps = Path.Combine(home, ".local", "share", "Steam", "steamapps");
+        var dir = Path.Combine(steamapps, "common", "Grand Theft Auto San Andreas");
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, "gta-sa.exe"), "");
+        File.WriteAllText(Path.Combine(steamapps, "appmanifest_12120.acf"),
+            "\"AppState\" { \"appid\" \"12120\" \"name\" \"Grand Theft Auto: San Andreas\" \"installdir\" \"Grand Theft Auto San Andreas\" }\n");
+        Main.Instance.ScanGames();
+    }
 
     private static IEnumerable<TreeItem> All(TreeItem item)
     {

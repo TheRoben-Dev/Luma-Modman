@@ -95,6 +95,12 @@ public static class LoaderRules
         return false;
     }
 
+    /// <summary>True when <paramref name="fileName"/> is the loader's own file: its anchor or the DLL it hooks in as ("dinput8.dll").</summary>
+    public static bool Provides(LoaderInfo l, string fileName) =>
+        string.Equals(l.AnchorFile, fileName, StringComparison.OrdinalIgnoreCase)
+        || l.Detect.Any(d => string.Equals(Path.GetFileName(d.Replace('\\', '/')), fileName, StringComparison.OrdinalIgnoreCase))
+        || l.DllOverrides.Any(o => string.Equals(o.Split('=')[0] + ".dll", fileName, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>The loaders (of <paramref name="candidates"/>) a mod with these files needs.</summary>
     public static List<string> Needs(IEnumerable<LoaderInfo> candidates, IReadOnlyCollection<string> files) =>
         candidates.Where(l => NeededBy(l, files)).Select(l => l.Id).ToList();

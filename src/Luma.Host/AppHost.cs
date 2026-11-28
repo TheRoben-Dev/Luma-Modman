@@ -42,6 +42,12 @@ public sealed record AppSettings
     /// <summary>Install the mod loaders and script extenders a mod needs by itself, when Luma can fetch them.</summary>
     public bool AutoLoaders { get; init; } = true;
 
+    /// <summary>
+    /// Set up Steam and Proton without asking: the Steam launch option that runs games through Luma (written
+    /// while Steam is closed), DLL overrides in the game's prefix and runtimes loaders need there.
+    /// </summary>
+    public bool AutoSteamSetup { get; init; } = true;
+
     /// <summary>Check GitHub Releases for a new Luma version at startup.</summary>
     public bool CheckForUpdates { get; init; } = true;
 
@@ -196,6 +202,132 @@ public sealed class AppHost
         return queued;
     }
 
+    /// <summary>Something Luma did (or couldn't do) by itself for Steam or Proton: the message and whether it went well.</summary>
+    public event Action<string, bool>? SetupNotice;
+
+    private readonly HashSet<string> _runtimesBusy = new();
+
+    /// <summary>False in short-lived processes (the CLI), which would end before a runtime install finishes.</summary>
+    public bool RuntimesInBackground { get; set; } = true;
+
+    /// <summary>
+    /// Adds the Windows runtimes the game's installed loaders need (.NET Framework for Script Hook V .NET)
+    /// to its Proton prefix, in the background. Returns true when it started.
+    /// </summary>
+    public bool SetUpRuntimes(Luma.Core.Detection.DetectedGame game)
+    {
+        if (!Settings.AutoSteamSetup || !RuntimesInBackground)
+        {
+            return false;
+        }
+        var state = Mods.Store(game).State;
+        var installed = Mods.Loaders(game).Where(l => LoaderInstaller.Installed(game, l, state)).ToList();
+        var missing = ProtonSetup.MissingRuntimes(game, installed);
+        lock (_runtimesBusy)
+        {
+            if (missing.Count == 0 || !_runtimesBusy.Add(game.Key))
+            {
+                return false;
+            }
+        }
+        var names = string.Join(" and ", missing.Select(ProtonSetup.RuntimeName));
+        SetupNotice?.Invoke($"Adding {names} to {game.Title}'s Proton prefix. This takes a few minutes: leave the game closed.", true);
+        Task.Run(() =>
+        {
+            try
+            {
+                var problem = ProtonSetup.InstallRuntimes(game, missing);
+                SetupNotice?.Invoke(problem ?? $"{game.Title}'s Proton prefix has {names} now.", problem == null);
+            }
+            finally
+            {
+                lock (_runtimesBusy)
+                {
+                    _runtimesBusy.Remove(game.Key);
+                }
+            }
+        });
+        return true;
+    }
+
+    /// <summary>The `luma` helper Steam starts games through (luma-cli.exe on Windows); set by the app and the CLI.</summary>
+    public string? CliPath { get; set; }
+
+    private readonly HashSet<string> _steamWaiting = new();
+    private readonly HashSet<string> _steamSet = new();
+
+    /// <summary>True when starting the game from Steam goes through Luma (its launch option is set, or Luma just set it).</summary>
+    public bool LaunchReady(Luma.Core.Detection.DetectedGame game)
+    {
+        lock (_steamWaiting)
+        {
+            return Luma.Core.Steam.SteamLaunchOptions.HasWrapper(game.Install.LaunchOptions) || _steamSet.Contains(game.Key);
+        }
+    }
+
+    /// <summary>Games whose Steam launch option Luma writes the next time Steam is closed (game keys).</summary>
+    public IReadOnlyCollection<string> SteamWaiting
+    {
+        get
+        {
+            lock (_steamWaiting)
+            {
+                return _steamWaiting.ToList();
+            }
+        }
+    }
+
+    /// <summary>
+    /// For every game with mods: makes sure starting it from Steam runs it through Luma (the launch option,
+    /// written while Steam is closed) and that its Proton prefix has what the loaders need. Returns how many
+    /// launch options it wrote.
+    /// </summary>
+    public int SetUpSteam()
+    {
+        var set = Games.Games.Count(g => SetUpGame(g, notify: false) == LaunchSetup.Set);
+        if (set > 0)
+        {
+            SetupNotice?.Invoke(set == 1 ? "Steam now starts your modded game through Luma." : $"Steam now starts {set} modded games through Luma.", true);
+        }
+        return set;
+    }
+
+    /// <summary>The Steam and Proton setup for one game (after its mods change).</summary>
+    public LaunchSetup SetUpGame(Luma.Core.Detection.DetectedGame game, bool notify = true)
+    {
+        if (!Settings.AutoSteamSetup || CliPath == null)
+        {
+            return LaunchSetup.NotNeeded;
+        }
+        var hasMods = game.Profile.Moddable && Mods.Store(game).State.Mods.Count > 0;
+        var result = ProtonSetup.EnsureLaunchOption(Paths.Home, game, CliPath, hasMods);
+        lock (_steamWaiting)
+        {
+            if (result == LaunchSetup.Set)
+            {
+                _steamSet.Add(game.Key);
+            }
+            if (result == LaunchSetup.WaitingForSteam)
+            {
+                _steamWaiting.Add(game.Key);
+            }
+            else
+            {
+                _steamWaiting.Remove(game.Key);
+            }
+        }
+        if (hasMods)
+        {
+            ProtonSetup.ApplyDllOverrides(game, Mods.DllOverrides(game));
+            SetUpRuntimes(game);
+        }
+        if (result == LaunchSetup.Set && notify)
+        {
+            SetupNotice?.Invoke($"Steam now starts {game.Title} through Luma, with your mods.", true);
+        }
+        return result;
+    }
+
     /// <summary>A loader's download page: GitHub releases, its Nexus page or its homepage.</summary>
     public static string? LoaderPage(LoaderInfo l)
     {
@@ -250,6 +382,7 @@ public sealed class AppHost
                 {
                     QueueMissingLoaders(game, item.ModName);
                 }
+                SetUpGame(game);
             }
             catch (Luma.Core.Mods.FomodNeededException)
             {

@@ -31,6 +31,8 @@ public partial class SteamLaunchPage : Screen
         box.AddThemeStyleboxOverride("panel", bs);
         box.AddChild(UiTheme.Label(option, UiTheme.SmallSize + 1, UiTheme.AccentText, wrap: true));
         col.AddChild(box);
+        col.AddChild(UiTheme.Label("Luma sets this by itself while Steam is closed. Press \"Set it up for me\" to do it now, or paste it yourself:",
+            UiTheme.SmallSize + 1, UiTheme.Dim, wrap: true));
         col.AddChild(Section("Steps"));
         string[] steps =
         [
@@ -49,6 +51,8 @@ public partial class SteamLaunchPage : Screen
         }
         var items = new List<Control>
         {
+            Add(col, new ActionButton("Set it up for me", () => ModActions.SetUpSteamNow(_game, () => App.Pop()),
+                "Luma writes the launch option into Steam's settings itself (Steam restarts once if it's running).")),
             Add(col, new ActionButton("Copy the launch option", () =>
             {
                 DisplayServer.ClipboardSet(option);

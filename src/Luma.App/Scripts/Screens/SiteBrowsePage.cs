@@ -1,6 +1,7 @@
 using Luma.App.Ui;
 using Luma.Core.Detection;
 using Luma.Core.Sources;
+using Luma.Host;
 using Godot;
 
 namespace Luma.App.Screens;
@@ -34,7 +35,7 @@ public partial class SiteBrowsePage : Screen
     }
 
     public override IEnumerable<(string Action, string Label)> Hints =>
-        _site.Id == "thunderstore" ? [(Pad.Secondary, "Search")] : [(Pad.Secondary, "Search"), (Pad.Tertiary, "Site setup")];
+        !SiteKeys.NeedsKey(_site) ? [(Pad.Secondary, "Search")] : [(Pad.Secondary, "Search"), (Pad.Tertiary, "Site setup")];
 
     protected override void Build()
     {
@@ -99,14 +100,7 @@ public partial class SiteBrowsePage : Screen
     /// <summary>Each site asks to be credited; this line names where results come from.</summary>
     private void Credit(Control col)
     {
-        var text = _site.Id switch
-        {
-            "thunderstore" => "Results from Thunderstore (thunderstore.io). Mods belong to their authors.",
-            "nexus" => "Results from Nexus Mods (nexusmods.com). Mods belong to their authors.",
-            "modio" => "Results from mod.io. Mods belong to their authors.",
-            "curseforge" => "Results from CurseForge. Mods belong to their authors.",
-            _ => "",
-        };
+        var text = ModSites.Credit(_site.Id);
         col.AddChild(UiTheme.Label(text, UiTheme.SmallSize - 1, UiTheme.Dim));
     }
 
@@ -333,7 +327,7 @@ public partial class SiteBrowsePage : Screen
         {
             OpenSearch();
         }
-        else if (action == Pad.Tertiary && _site.Id != "thunderstore")
+        else if (action == Pad.Tertiary && SiteKeys.NeedsKey(_site))
         {
             App.Push(new SiteSetupPage(_site));
         }

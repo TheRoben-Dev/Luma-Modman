@@ -151,7 +151,7 @@ public partial class DesktopShell
             yield break;
         }
         var store = Host.Mods.Store(game);
-        yield return new MenuItem("Check for updates", () => ModActions.CheckUpdates(game), "Ctrl+U", store.State.Mods.Any(m => m.Site is "thunderstore" or "nexus" or "modio" or "curseforge" or "loader"));
+        yield return new MenuItem("Check for updates", () => ModActions.CheckUpdates(game), "Ctrl+U", store.State.Mods.Any(m => (ModSites.CanUpdate(m.Site) || m.Site == "loader")));
         yield return new MenuItem("Update all", () => ModActions.UpdateAll(game), "", ModActions.Updatable(game).Count > 0);
         var missing = Host.Mods.MissingDependencies(game).GroupBy(m => m.Missing.Id).Select(g => g.First().Missing).ToList();
         yield return new MenuItem(missing.Count > 0 ? $"Get {missing.Count} missing needed mod{(missing.Count == 1 ? "" : "s")}" : "No needed mods missing",
@@ -356,8 +356,9 @@ public partial class DesktopShell
             _deployButton.Text = deployed ? "Take mods out of game" : "Put mods in game";
             _deployButton.TooltipText = deployed ? "Puts the game folder back as it was." : "Links the enabled mods into the game folder now, for starting it from another launcher.";
             _steamButton.Disabled = game.Install.Source != GameSource.Steam;
+            _steamButton.Text = game.Install.Source == GameSource.Steam && Host.LaunchReady(game) ? "Steam: starts with mods" : "Steam launch option";
             _pluginsButton.Visible = game.Profile.Plugins != null;
-            _updatesButton.Disabled = !state.Mods.Any(m => m.Site is "thunderstore" or "nexus" or "modio" or "curseforge");
+            _updatesButton.Disabled = !state.Mods.Any(m => ModSites.CanUpdate(m.Site));
             var updates = ModActions.Updatable(game).Count;
             _updateAllButton.Disabled = updates == 0;
             _updateAllButton.Text = updates > 0 ? $"Update all ({updates})" : "Update all";

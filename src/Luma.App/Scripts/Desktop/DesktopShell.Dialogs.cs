@@ -1056,6 +1056,7 @@ public partial class DesktopShell
         var option = ModManager.LaunchOption(ModActions.CliPath());
         var d = new DesktopDialog("Start with mods from Steam", new Vector2I(640, 0));
         d.AddText($"With this launch option, starting {game.Title} from Steam ({GameText.SteamTvMode} too) links your mods in first and takes them out when the game closes. The game folder stays as Steam installed it, and a problem with mods never stops the game from starting.", DesktopTheme.Dim);
+        d.AddText("Luma sets this by itself while Steam is closed. Press \"Set it up for me\" to do it now, or paste it yourself:", DesktopTheme.Dim);
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 6);
         var field = new LineEdit { Text = option, Editable = false, SizeFlagsHorizontal = SizeFlags.ExpandFill, TooltipText = option };
@@ -1087,6 +1088,8 @@ public partial class DesktopShell
             App.ScanGames();
             App.Close(page);
         }, tooltip: "Reads Steam's settings again.");
+        d.AddButton("Set it up for me", () => ModActions.SetUpSteamNow(game, () => App.Close(page)),
+            tooltip: "Luma writes the launch option into Steam's settings itself (Steam restarts once if it's running).");
         d.AddButton("Close", () => App.Close(page), primary: true);
         return ShowDialog(d, page);
     }
