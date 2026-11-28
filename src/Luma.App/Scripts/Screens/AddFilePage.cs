@@ -119,7 +119,7 @@ public partial class AddFilePage : Screen
     {
         try
         {
-            return Directory.EnumerateFiles(dir).Where(Archive.IsArchive).OrderByDescending(File.GetLastWriteTimeUtc).ToList();
+            return Directory.EnumerateFiles(dir).Where(Archive.IsPickable).OrderByDescending(File.GetLastWriteTimeUtc).ToList();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -131,7 +131,7 @@ public partial class AddFilePage : Screen
     {
         var dirs = new[] { "Downloads", "Desktop" }.Select(d => Path.Combine(Host.Paths.Home, d)).Where(Directory.Exists);
         return dirs.SelectMany(d => Directory.EnumerateFiles(d))
-            .Where(f => Archive.IsArchive(f) && Path.GetExtension(f).ToLowerInvariant() is ".zip" or ".7z" or ".rar")
+            .Where(Archive.IsPickable)
             .OrderByDescending(File.GetLastWriteTimeUtc)
             .Take(40);
     }
@@ -143,8 +143,8 @@ public partial class AddFilePage : Screen
         col.AddChild(UiTheme.Label("Add a mod from a file", UiTheme.TitleSize));
         var loader = Host.Mods.Loader(_game);
         var hint = loader?.Launcher != null
-            ? $"Pick a .zip, .7z or .rar you downloaded. {loader.Name} goes in this way too: Luma then starts {_game.Title} through it."
-            : "Pick a .zip, .7z or .rar you downloaded, or a folder with an unpacked mod. Luma keeps a copy, so it can be reinstalled later.";
+            ? $"Pick a mod archive you downloaded (.zip, .7z, .rar, .tar.gz and more). {loader.Name} goes in this way too: Luma then starts {_game.Title} through it."
+            : "Pick a mod archive you downloaded (.zip, .7z, .rar, .tar.gz and more), or a folder with an unpacked mod. Luma keeps a copy, so it can be reinstalled later.";
         col.AddChild(UiTheme.Label(hint, UiTheme.SmallSize + 1, UiTheme.Dim, wrap: true));
         var list = Column(8);
         var items = new List<Control>();
@@ -162,7 +162,7 @@ public partial class AddFilePage : Screen
             }
             if (items.Count == 0)
             {
-                list.AddChild(UiTheme.Label("No .zip, .7z or .rar files in Downloads or on the Desktop yet. Browse a folder below.", UiTheme.SmallSize + 1, UiTheme.Dim, wrap: true));
+                list.AddChild(UiTheme.Label("No mod archives (.zip, .7z, .rar...) in Downloads or on the Desktop yet. Browse a folder below.", UiTheme.SmallSize + 1, UiTheme.Dim, wrap: true));
             }
             list.AddChild(Section("Browse a folder"));
             foreach (var (name, dir) in Places(Host.Paths.Home))

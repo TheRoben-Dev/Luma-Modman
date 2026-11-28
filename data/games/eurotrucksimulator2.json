@@ -10,6 +10,7 @@
   "runtime": "native",
   "modsPath": "{xdgdata}/Euro Truck Simulator 2/mod",
   "windowsModsPath": "{documents}/Euro Truck Simulator 2/mod",
+  "keepArchives": [".scs", ".zip"],
   "sites": {
     "nexus": "eurotrucksimulator2"
   },

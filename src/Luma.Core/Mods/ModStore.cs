@@ -306,6 +306,30 @@ public sealed class ModStore
         Func<string, string>? fileState = null) =>
         Install(archive, mod, profile, gamePrefix, loader == null ? [] : [loader], onlyProfile, fileState);
 
+    /// <summary>
+    /// Unpacks a mod for a game. For games that load archives as they are (<see cref="GameProfile.KeepArchives"/>),
+    /// a download that is itself such an archive goes in whole instead.
+    /// </summary>
+    internal static void ExtractFor(GameProfile profile, string archive, string tmp, bool isLoader = false)
+    {
+        var keep = profile.KeepArchives;
+        if (keep.Count == 0 || Directory.Exists(archive))
+        {
+            Archive.Extract(archive, tmp);
+            return;
+        }
+        Archive.Extract(archive, tmp, nested: false);
+        var ext = Path.GetExtension(archive).ToLowerInvariant();
+        if (!isLoader && keep.Contains(ext, StringComparer.OrdinalIgnoreCase) && !Directory.EnumerateFiles(tmp, "*", SearchOption.AllDirectories)
+                .Any(f => keep.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase)))
+        {
+            // The download is the game's own package (its folders inside): it goes in as it is.
+            Directory.Delete(tmp, recursive: true);
+            Directory.CreateDirectory(tmp);
+            File.Copy(archive, Path.Combine(tmp, Path.GetFileName(archive)));
+        }
+    }
+
     /// <param name="loaders">The game's loaders, main one first: one is installed by its own rules when <paramref name="mod"/>
     /// is it ("loader:&lt;id&gt;") or the archive holds its anchor file.</param>
     public InstalledMod Install(string archive, InstalledMod mod, GameProfile profile, string? gamePrefix, IReadOnlyList<LoaderInfo> loaders, string? onlyProfile = null,
@@ -316,7 +340,7 @@ public sealed class ModStore
         string? staged = null;
         try
         {
-            Archive.Extract(archive, tmp);
+            ExtractFor(profile, archive, tmp, isLoader: mod.Site == "loader");
             var root = tmp;
             var asLoader = mod.Site == "loader" ? loaders.FirstOrDefault(l => l.Id == mod.ModId) : null;
             if (mod.Site != "loader" && loaders.FirstOrDefault(l => LoaderRules.IsLoaderArchive(tmp, l)) is { } handAdded)

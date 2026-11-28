@@ -10,6 +10,7 @@
   "runtime": "native",
   "modsPath": "{xdgdata}/American Truck Simulator/mod",
   "windowsModsPath": "{documents}/American Truck Simulator/mod",
+  "keepArchives": [".scs", ".zip"],
   "sites": {
     "nexus": "americantrucksimulator",
     "curseforge": "american-truck-simulator"
