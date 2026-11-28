@@ -178,15 +178,7 @@ public partial class DesktopDownloads : VBoxContainer
         return new string('█', n) + new string('░', 12 - n) + $"  {p * 100:0}%";
     }
 
-    private static string SiteName(string id) => id switch
-    {
-        "thunderstore" => "Thunderstore",
-        "nexus" => "Nexus Mods",
-        "modio" => "mod.io",
-        "curseforge" => "CurseForge",
-        "loader" => "GitHub",
-        _ => id,
-    };
+    private static string SiteName(string id) => id == "loader" ? "GitHub" : ModSites.DisplayName(id);
 
     private static (string, Color) Status(DownloadItem i) => i.State switch
     {

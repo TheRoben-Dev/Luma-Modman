@@ -33,6 +33,50 @@ public sealed class KeyValues
     public IEnumerable<(string Key, KeyValues Value)> Maps() =>
         _order.Where(k => _items[k] is KeyValues).Select(k => (k, (KeyValues)_items[k]));
 
+    /// <summary>Sets a string value (adds the key at the end when it's new).</summary>
+    public void SetStr(string key, string value) => Set(key, value);
+
+    /// <summary>The child block under <paramref name="key"/>, added when missing.</summary>
+    public KeyValues GetOrAddMap(string key)
+    {
+        if (Map(key) is { } m)
+        {
+            return m;
+        }
+        var n = new KeyValues();
+        Set(key, n);
+        return n;
+    }
+
+    /// <summary>The document as text, in Steam's own layout (tabs, quoted keys and values).</summary>
+    public string ToText()
+    {
+        var sb = new StringBuilder();
+        Write(sb, 0);
+        return sb.ToString();
+    }
+
+    private void Write(StringBuilder sb, int depth)
+    {
+        var indent = new string('\t', depth);
+        foreach (var k in _order)
+        {
+            if (_items[k] is KeyValues child)
+            {
+                sb.Append(indent).Append('"').Append(Escape(k)).Append("\"\n");
+                sb.Append(indent).Append("{\n");
+                child.Write(sb, depth + 1);
+                sb.Append(indent).Append("}\n");
+            }
+            else
+            {
+                sb.Append(indent).Append('"').Append(Escape(k)).Append("\"\t\t\"").Append(Escape((string)_items[k])).Append("\"\n");
+            }
+        }
+    }
+
+    private static string Escape(string s) => s.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n").Replace("\t", "\\t");
+
     private void Set(string key, object value)
     {
         if (!_items.ContainsKey(key))

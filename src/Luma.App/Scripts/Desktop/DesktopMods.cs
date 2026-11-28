@@ -391,6 +391,10 @@ public partial class DesktopMods : VBoxContainer
                 mods.NotifyChanged(game);
             });
         }
+        if (GameRequirements.Missing(game) is { } req)
+        {
+            Banner($"{req.Title}. {req.Message}", DesktopTheme.Warn, GameRequirements.CanFetch(req) ? $"Get {req.ToolName}…" : "Website…", () => ModActions.FixRequirement(game));
+        }
         var packNeeded = Host.Mods.MissingDependencies(game).Any(m => m.Missing.Name.StartsWith("BepInExPack", StringComparison.OrdinalIgnoreCase));
         var missingLoaders = packNeeded ? [] : Host.Mods.LoaderStatus(game).Where(s => s.Missing).ToList();
         if (missingLoaders.Count > 0)

@@ -362,6 +362,20 @@ public sealed class ModStore
                 plan.RemoveAll(e => e.Target.StartsWith(src, StringComparison.OrdinalIgnoreCase)
                     || (e.Target.EndsWith(".txt", StringComparison.OrdinalIgnoreCase) && e.Target.Count(c => c == '/') == src.Count(c => c == '/') - 1));
             }
+            var provided = new List<string>();
+            if (asLoader == null && profile.IgnoreFiles.Count > 0)
+            {
+                // Files Luma's loaders provide (a bundled dinput8.dll or old CLEO.asi): the loader's copy is used.
+                provided = plan.Where(e => profile.IgnoreFiles.Contains(Path.GetFileName(e.Target), StringComparer.OrdinalIgnoreCase)).Select(e => Path.GetFileName(e.Target)).ToList();
+                if (provided.Count < plan.Count)
+                {
+                    plan.RemoveAll(e => profile.IgnoreFiles.Contains(Path.GetFileName(e.Target), StringComparer.OrdinalIgnoreCase));
+                }
+                else
+                {
+                    provided.Clear();
+                }
+            }
             if (plan.Count == 0)
             {
                 throw new InvalidDataException($"{Path.GetFileName(archive)} has no files to install.");
@@ -390,7 +404,8 @@ public sealed class ModStore
                 history.Insert(0, new ModVersion(old.Version, old.FileId, old.Archive, old.InstalledAt));
             }
             history.RemoveAll(h => h.Archive == archive || !File.Exists(h.Archive));
-            var needs = asLoader != null ? [] : LoaderRules.Needs(loaders, plan.Select(e => e.Target).ToList());
+            var needs = asLoader != null ? [] : LoaderRules.Needs(loaders, plan.Select(e => e.Target).ToList())
+                .Concat(loaders.Where(l => provided.Any(f => LoaderRules.Provides(l, f))).Select(l => l.Id)).Distinct().ToList();
             var installed = mod with { Archive = archive, Files = plan.Count, InstalledAt = DateTime.UtcNow, History = history.Take(5).ToList(), UpdateVersion = null, Needs = needs };
             if (old != null)
             {

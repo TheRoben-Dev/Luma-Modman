@@ -60,14 +60,28 @@ public sealed class GameCatalog
             using var s = asm.GetManifestResourceStream(name)!;
             Read(s, name, games, problems);
         }
+        var retired = new List<string>();
         if (userDir != null && Directory.Exists(userDir))
         {
+            var replacing = games.Where(g => g.ReplacesUserFile).Select(g => g.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
             foreach (var file in Directory.EnumerateFiles(userDir, "*.json").Order())
             {
                 try
                 {
-                    using var s = File.OpenRead(file);
-                    Read(s, file, games, problems);
+                    var own = new List<GameProfile>();
+                    using (var s = File.OpenRead(file))
+                    {
+                        Read(s, file, own, problems);
+                    }
+                    // A stand-in the player made before Luma had the game: the built-in profile takes over, once.
+                    var old = file + ".old";
+                    if (own is [var o] && replacing.Contains(o.Id) && !File.Exists(old))
+                    {
+                        File.Move(file, old);
+                        retired.Add(file);
+                        continue;
+                    }
+                    games.AddRange(own);
                 }
                 catch (IOException e)
                 {
@@ -77,8 +91,11 @@ public sealed class GameCatalog
         }
         using var ls = asm.GetManifestResourceStream("loaders.json") ?? throw new InvalidDataException("loaders.json is missing from the build.");
         var loaders = JsonSerializer.Deserialize<List<LoaderInfo>>(ls, GameProfile.Json) ?? [];
-        return new GameCatalog(games, loaders, problems);
+        return new GameCatalog(games, loaders, problems) { Retired = retired };
     }
+
+    /// <summary>The player's own profiles that a built-in one replaced at this start (renamed to *.json.old).</summary>
+    public IReadOnlyList<string> Retired { get; private init; } = [];
 
     private static void Read(Stream s, string name, List<GameProfile> into, List<string> problems)
     {

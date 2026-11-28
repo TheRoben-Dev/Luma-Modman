@@ -29,6 +29,9 @@ internal static class Cli
           luma pack import FILE        import a modpack into a new profile (downloads the rest)
           luma steam-add [--restart]   add Luma to Steam with its art (--restart closes and
                                        restarts Steam around it)
+          luma steam-setup [--restart] set Steam launch options and Proton prefixes up for
+                                       every game with mods (--restart closes and restarts
+                                       Steam around it)
 
         Luma never downloads games, DRM bypasses or pirated content.
         """;
@@ -68,7 +71,7 @@ internal static class Cli
         }
         try
         {
-            var host = new AppHost();
+            var host = new AppHost { RuntimesInBackground = false };
             switch (args[0])
             {
                 case "version":
@@ -125,7 +128,35 @@ internal static class Cli
                     }
                     var n = SteamSetup.Add(host.Paths.Home, dir);
                     Console.WriteLine($"Luma added to Steam ({n} account{(n == 1 ? "" : "s")}).");
+                    // Steam is closed now: the moment to set the launch options of games with mods too.
+                    host.Games.Scan();
+                    host.CliPath = Path.Combine(dir, Luma.Core.Platform.CliBinary);
+                    host.SetUpSteam();
                     if (restart)
+                    {
+                        SteamSetup.StartSteam();
+                    }
+                    return 0;
+                }
+                case "steam-setup":
+                {
+                    var dir = AppContext.BaseDirectory.TrimEnd('/', '\\');
+                    host.CliPath = Path.Combine(dir, Luma.Core.Platform.CliBinary);
+                    var restart = args.Contains("--restart") && Luma.Core.Steam.SteamShortcuts.SteamRunning(host.Paths.Home);
+                    if (restart && !SteamSetup.CloseSteam(host.Paths.Home, TimeSpan.FromSeconds(60)))
+                    {
+                        Console.Error.WriteLine("error: Steam didn't close. Exit it yourself, then run this again.");
+                        return 1;
+                    }
+                    host.SetupNotice += (text, _) => Console.WriteLine(text);
+                    host.Games.Scan();
+                    var set = host.SetUpSteam();
+                    foreach (var key in host.SteamWaiting)
+                    {
+                        Console.WriteLine($"{key}: Steam is running; run `luma steam-setup --restart` or close Steam first.");
+                    }
+                    Console.WriteLine($"Launch options set for {set} game{(set == 1 ? "" : "s")}.");
+                    if (restart && !Luma.Core.Steam.SteamShortcuts.SteamRunning(host.Paths.Home))
                     {
                         SteamSetup.StartSteam();
                     }

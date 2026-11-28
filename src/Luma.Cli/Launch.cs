@@ -76,12 +76,7 @@ internal static class Launch
         }
         if (deployed && game != null && !OperatingSystem.IsWindows())
         {
-            var overrides = game.Profile.DllOverrides.ToList();
-            var state = host.Mods.Store(game).State;
-            foreach (var loader in host.Mods.Loaders(game).Where(l => l.Id == game.Profile.Loader || LoaderInstaller.Installed(game, l, state)))
-            {
-                overrides.AddRange(loader.DllOverrides);
-            }
+            var overrides = host.Mods.DllOverrides(game);
             var existing = Environment.GetEnvironmentVariable("WINEDLLOVERRIDES");
             var all = string.Join(';', new[] { existing }.Concat(overrides).Where(s => !string.IsNullOrWhiteSpace(s)).Distinct());
             if (all.Length > 0)

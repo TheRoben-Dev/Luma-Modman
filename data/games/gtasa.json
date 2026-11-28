@@ -1,0 +1,55 @@
+{
+  "id": "gtasa",
+  "name": "Grand Theft Auto: San Andreas",
+  "steam": [
+    12120
+  ],
+  "detect": [
+    "gta-sa.exe",
+    "gta_sa.exe"
+  ],
+  "runtime": "proton",
+  "modsPath": "modloader",
+  "modFolders": true,
+  "loader": "modloader",
+  "loaders": [
+    "cleo5",
+    "asi-loader-x86"
+  ],
+  "sites": {
+    "nexus": "gtasanandreas",
+    "gtaInside": "sanandreas",
+    "libertyCity": "gta-san-andreas"
+  },
+  "quirks": [
+    "Every mod gets its own folder in modloader, so game files are never overwritten. Luma installs Mod Loader, the ASI loader and CLEO 5 (for .cs scripts) by itself.",
+    "Luma checks for the 1.0 game and offers the open-source downgrader when it's missing.",
+    "Loader files that mods bundle (an ASI loader's dinput8.dll or vorbisFile.dll, an older CLEO.asi or modloader.asi) are left out: Luma's own loaders do that job.",
+    "When two mods bring the same .asi or CLEO script, only one copy goes in (the later mod's, or the one you pick in Conflicts).",
+    "Mods that replace the story (main.scm) belong in their own Luma profile, so you can switch back to the normal story.",
+    "This is the classic game, not the Definitive Edition."
+  ],
+  "sameByName": [
+    ".asi",
+    ".cs"
+  ],
+  "ignoreFiles": [
+    "dinput8.dll",
+    "vorbisFile.dll",
+    "vorbisHooked.dll",
+    "CLEO.asi",
+    "modloader.asi",
+    "bass.dll"
+  ],
+  "requires": {
+    "file": "gta_sa.exe",
+    "title": "San Andreas needs version 1.0",
+    "message": "Script mods, CLEO and Mod Loader only run on the 1.0 game, and the Steam version is newer. The open-source San Andreas downgrader turns it into 1.0 in place; run it once, then add mods.",
+    "tool": "github:xxanqw/gtasa-open-downgrader",
+    "linuxAsset": "^gtasa-open-downgrader-linux\\.AppImage$",
+    "windowsAsset": "^gtasa-open-downgrader-windows\\.exe$",
+    "toolName": "GTA SA Open Downgrader",
+    "url": "https://github.com/xxanqw/gtasa-open-downgrader"
+  },
+  "replacesUserFile": true
+}

@@ -1,0 +1,60 @@
+{
+  "id": "gta5-enhanced",
+  "name": "Grand Theft Auto V Enhanced",
+  "steam": [
+    3240220
+  ],
+  "detect": [
+    "GTA5_Enhanced.exe"
+  ],
+  "runtime": "proton",
+  "modsPath": "",
+  "loader": "scripthookv",
+  "loaderOptional": true,
+  "loaders": [
+    "shvdn-enhanced",
+    "simple-mods-loader"
+  ],
+  "flatRules": [
+    {
+      "ext": ".asi",
+      "dir": ""
+    },
+    {
+      "ext": ".dll",
+      "dir": "scripts"
+    },
+    {
+      "ext": ".cs",
+      "dir": "scripts"
+    },
+    {
+      "ext": ".vb",
+      "dir": "scripts"
+    }
+  ],
+  "sites": {
+    "gta5Mods": "gta5",
+    "gtaInside": "gta5",
+    "libertyCity": "gta-5"
+  },
+  "quirks": [
+    "Luma starts the game with BattlEye off (-nobattleye), which story-mode script mods need.",
+    "Story Mode only. GTA Online with mods gets accounts banned, and BattlEye keeps Online from running on Proton anyway.",
+    "Script Hook V supports Enhanced with the same download. .NET scripts use Script Hook V .NET Enhanced, installed with .NET Framework 4.8 in the Proton prefix.",
+    "Copies of Script Hook V, Script Hook V .NET or dinput8.dll that mods bundle are left out: Luma keeps one current copy of each.",
+    "Many mods on the sites are made for Legacy; check that a mod says Enhanced before installing it.",
+    "Mods that replace game files through the mods folder need Simple Mods Loader, installed from its website."
+  ],
+  "ignoreFiles": [
+    "dinput8.dll",
+    "ScriptHookV.dll",
+    "ScriptHookVDotNet.asi",
+    "ScriptHookVDotNet-Loader.asi",
+    "ScriptHookVDotNet.dll",
+    "ScriptHookVDotNet2.dll",
+    "ScriptHookVDotNet3.dll"
+  ],
+  "launchOptions": "-nobattleye",
+  "replacesUserFile": true
+}

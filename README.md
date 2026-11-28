@@ -27,9 +27,10 @@ Luma has two layouts with the same features:
 
 ### Playing with mods
 
-Mods are kept in Luma's folder. To have Steam link them in at every start (and take them out when
-the game closes), set the game's launch options to the line Luma shows under **Mods → Start with
-mods from Steam**:
+Mods are kept in Luma's folder. Steam links them in at every start (and takes them out when the
+game closes) through a launch option. Luma writes it into Steam's settings by itself for every
+game with mods whenever Steam is closed; **Mods → Start with mods from Steam → Set it up for me**
+does it right away (Steam restarts once if it's running). The line it sets is:
 
 ```
 "/home/deck/Applications/Luma/luma" run -- %command%
@@ -79,8 +80,14 @@ Select), and every tab works on that game. Games still start from Steam or their
   flagged, plugins can be moved on their own, and Sort puts each after the masters it needs.
   Mods with FOMOD installers show their install options step by step, with pictures. Conflicts
   lists files that several mods have and lets you pick which copy goes in, per file.
-- **Browse**: Thunderstore, mod.io, CurseForge and Nexus Mods, showing only the sites that carry
-  the game, with guided setup for sites that need an account or API key.
+- **Browse**: Thunderstore, mod.io, CurseForge, Nexus Mods, and for the GTA games GTA5-Mods.com,
+  GTAinside and LibertyCity, showing only the sites that carry the game, with guided setup for
+  sites that need an account or API key. LibertyCity hands out files only on its own page, so
+  Luma opens it there and installs the file you downloaded.
+- **Proton, done for you** (Linux): the DLL overrides loaders need are written into the game's
+  prefix, the Steam launch option that starts the game through Luma is set while Steam is closed
+  (or after one automatic Steam restart), and Windows runtimes loaders need (.NET Framework 4.8,
+  the Visual C++ runtime) are added to the prefix with Protontricks.
 - **Downloads**: progress, retry, and "Mod Manager Download" links from Nexus Mods. Finished
   downloads install themselves for their game.
 - **Modpacks**: export a profile as a `.lumapack` (Mods → "Export this profile as a modpack", or
@@ -167,7 +174,7 @@ tools/release/     packaging, install.sh (Linux) and windows/ (Install Luma.cmd,
 
 ## Mod loaders
 
-`data/loaders.json` lists 42 loaders and script extenders. When a mod's files or its listed
+`data/loaders.json` lists 51 loaders and script extenders. When a mod's files or its listed
 requirements show it needs one (an SKSE plugin, a .reds script, a UE4SS Lua mod, "Requires Cyber
 Engine Tweaks"), Luma fetches the newest official release, installs it like a mod, sets the Wine
 DLL overrides it needs under Proton, and starts the game through its launcher where it has one.
@@ -176,22 +183,31 @@ Check for updates covers loaders too; Mods → Mod loaders shows each one's stat
 - Fetched by Luma: BepInEx 5 and 6 (IL2CPP), MelonLoader, UE4SS, REFramework (the right build per
   game), SKSE64, SKSE, F4SE, FOSE (from their own sites), SFSE, xNVSE, xOBSE, MWSE, Cyber Engine
   Tweaks, RED4ext, redscript, ArchiveXL, TweakXL, Codeware, BG3 and DOS2 Script Extenders, Mod
-  Engine 1 and 2, Script Hook V, Script Hook RDR2, Ultimate ASI Loader, SMAPI, BLSE, Northstar,
-  Lovely, GDWeave, Hell2Modding, MSC Mod Loader.
+  Engine 1 and 2, Script Hook V, Script Hook V .NET (Legacy and Enhanced), Script Hook RDR2,
+  Ultimate ASI Loader (32 and 64-bit), CLEO 5, Mod Loader (San Andreas), CLEO Redux, FusionFix,
+  IV-SDK .NET, SMAPI, BLSE, Northstar, Lovely, GDWeave, Hell2Modding, MSC Mod Loader.
 - From their own page (Luma links it and installs the download): Unity Mod Manager, OBSE64, Darktide
   Mod Loader, Lenny's Mod Loader, Harmony for Bannerlord, Elden Mod Loader, Stracker's Loader,
-  tModLoader (a free Steam app).
+  Simple Mods Loader (GTA V's mods folder), tModLoader (a free Steam app).
+- Loader files that mods bundle (an extra dinput8.dll ASI loader, an old CLEO.asi or
+  ScriptHookV.dll) are left out where a game's profile says Luma's own loader does that job, and
+  when two mods bring the same .asi plugin into San Andreas' modloader folders only one copy goes in.
 - Baldur's Gate 3: modsettings.lsx follows your mod order. The Witcher 3: mods keep their modXxx
   folder, and Luma warns when two mods change the same script (merge them with Script Merger
   under Tools).
 
 ## Supported games
 
-`data/games/` holds one profile per game (136 today, 9 of them marked not moddable). The list was
+`data/games/` holds one profile per game (168 today, 26 of them marked not moddable). The list was
 picked from public popularity data on the mod sites; see [docs/popularity-sources.md](docs/popularity-sources.md).
 A profile says how to find the game (Steam app ids, Epic/GOG ids, files in its folder), where mods
 go, which loader it needs, which sites carry it and what's worth knowing. Players can add or fix a
 game without an update by putting a profile in `~/.config/luma/games/`.
+
+The GTA games: San Andreas (classic, with Mod Loader folders per mod, CLEO 5 and a check for the
+1.0 game that offers the open-source downgrader), San Andreas Definitive Edition, GTA IV Complete
+Edition (FusionFix first) and GTA V Legacy and Enhanced (Script Hook V, Script Hook V .NET, started
+with BattlEye off for story mode). Never take a modded GTA V into GTA Online.
 
 `luma games` lists what Luma finds on this machine; `luma games --all` lists every profile.
 

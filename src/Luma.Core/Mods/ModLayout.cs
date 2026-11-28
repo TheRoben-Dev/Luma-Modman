@@ -112,6 +112,10 @@ public static class ModLayout
         {
             return flat;
         }
+        if (gamePrefix == null && profile.FlatRules.Count > 0 && FlatByRule(root, profile) is { } byRule)
+        {
+            return byRule;
+        }
         if (gamePrefix != null)
         {
             target = DeployRoot.Game;
@@ -135,7 +139,11 @@ public static class ModLayout
         else
         {
             target = DeployRoot.Mods;
-            if (profile.AllLoaders.Any(l => l is "bepinex" or "bepinex-il2cpp") && inGame.Length > 0 && inGame[^1].Equals("plugins", StringComparison.OrdinalIgnoreCase))
+            if (profile.ModFolders)
+            {
+                prefix = Folder(modFolder);  // modloader/<mod>/...
+            }
+            else if (profile.AllLoaders.Any(l => l is "bepinex" or "bepinex-il2cpp") && inGame.Length > 0 && inGame[^1].Equals("plugins", StringComparison.OrdinalIgnoreCase))
             {
                 prefix = Folder(modFolder);  // BepInEx plugins each get a folder
             }
@@ -231,6 +239,31 @@ public static class ModLayout
             list.Add(new LayoutEntry(f, DeployRoot.Game, dir.Trim('/') + "/" + Path.GetFileName(f)));
         }
         return list;
+    }
+
+    /// <summary>
+    /// A flat archive (just files) placed by the profile's first flat rule whose extension it has: all of its
+    /// files go to that folder together. Null when it isn't flat, holds a loader's own files, or no rule fits.
+    /// </summary>
+    private static List<LayoutEntry>? FlatByRule(string root, GameProfile profile)
+    {
+        var files = Directory.GetFiles(root).Where(f => !IsDoc(Path.GetFileName(f))).ToList();
+        if (Directory.GetDirectories(root).Length > 0 || files.Count == 0)
+        {
+            return null;
+        }
+        var names = files.Select(f => Path.GetFileName(f).ToLowerInvariant()).ToList();
+        if (names.Any(n => RootFiles.Contains(n) || n.EndsWith(".exe")))
+        {
+            return null;
+        }
+        var rule = profile.FlatRules.FirstOrDefault(r => names.Any(n => n.EndsWith(r.Ext.ToLowerInvariant(), StringComparison.Ordinal)));
+        if (rule == null)
+        {
+            return null;
+        }
+        var dir = rule.Dir.Replace('\\', '/').Trim('/');
+        return files.Select(f => new LayoutEntry(f, DeployRoot.Game, dir.Length == 0 ? Path.GetFileName(f) : dir + "/" + Path.GetFileName(f))).ToList();
     }
 
     /// <summary>The deepest index k where a top-level entry is the game's folder segs[k]; the files go under segs[..k].</summary>

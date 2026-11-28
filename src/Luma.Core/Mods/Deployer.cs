@@ -67,11 +67,15 @@ public static class Deployer
 {
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
-    public static DeployPlan Plan(ModStore store, string gameDir, string? modsDir)
+    /// <param name="sameByName">
+    /// Extensions of plugins that are the same plugin whenever the name matches, wherever each mod keeps it
+    /// (GTA San Andreas' ".asi" in modloader/&lt;mod&gt;/): only one copy goes in, picked like any conflict.
+    /// </param>
+    public static DeployPlan Plan(ModStore store, string gameDir, string? modsDir, IReadOnlyCollection<string>? sameByName = null)
     {
         // Keyed without case: on a case-sensitive disk "Data/x.esp" and "data/x.esp" are the same file to the game.
-        var spelling = new Dictionary<string, (string Target, string Key)>(StringComparer.OrdinalIgnoreCase);
-        var providers = new Dictionary<string, List<(string ModId, string Source)>>(StringComparer.OrdinalIgnoreCase);
+        var providers = new Dictionary<string, List<(string ModId, string Source, string Target, string Key)>>(StringComparer.OrdinalIgnoreCase);
+        var spelling = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         // The Overwrite folder (files the game made) goes in last, so it wins like it does in MO2.
         var sets = store.State.Enabled().Select(m => (m.Id, Dir: store.ModDir(m.Id))).Append((ModStore.OverwriteId, store.OverwriteDir));
         foreach (var (modId, dir) in sets)
@@ -91,29 +95,38 @@ public static class Deployer
                 foreach (var f in Directory.EnumerateFiles(src, "*", SearchOption.AllDirectories))
                 {
                     var rel = Path.GetRelativePath(src, f);
-                    if (mod != null && mod.Hidden.Count > 0 && mod.IsHidden(FileKey(sub, rel)))
+                    var key = FileKey(sub, rel);
+                    if (mod != null && mod.Hidden.Count > 0 && mod.IsHidden(key))
                     {
                         continue;  // hidden by the player: stays out of the game
                     }
                     var target = GamePaths.Resolve(root, rel);
-                    if (!providers.TryGetValue(target, out var list))
+                    var group = target;
+                    if (sameByName != null && sub == "mods" && sameByName.Any(x => f.EndsWith(x, StringComparison.OrdinalIgnoreCase)))
                     {
-                        providers[target] = list = new();
-                        spelling[target] = (target, FileKey(sub, rel));
+                        // One copy of a plugin, whichever mod folder it's in.
+                        key = sub + "/*/" + Path.GetFileName(f);
+                        group = "\0" + key;
                     }
-                    list.Add((modId, f));
+                    if (!providers.TryGetValue(group, out var list))
+                    {
+                        providers[group] = list = new();
+                        spelling[group] = key;
+                    }
+                    list.Add((modId, f, target, key));
                 }
             }
         }
         var files = new Dictionary<string, (string ModId, string Source)>(StringComparer.Ordinal);
         var conflicts = new List<Conflict>();
-        foreach (var (target, list) in providers)
+        foreach (var (group, list) in providers)
         {
-            var (shown, key) = spelling[target];
+            var key = spelling[group];
             var picked = store.State.WinnerOf(key) is { } w && list.Any(p => p.ModId == w) ? w : null;
             // Later mods win; a picked winner's last copy wins instead.
             var win = picked != null ? list.Last(p => p.ModId == picked) : list[^1];
-            files[shown] = win;
+            var shown = list.First(p => string.Equals(p.Target, win.Target, StringComparison.OrdinalIgnoreCase)).Target;
+            files[shown] = (win.ModId, win.Source);
             var ids = list.Select(p => p.ModId).Distinct().ToList();
             if (ids.Count > 1)
             {

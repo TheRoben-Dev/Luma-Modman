@@ -5,16 +5,32 @@
     12210
   ],
   "detect": [
-    "GTAIV.exe"
+    "GTAIV/GTAIV.exe"
   ],
   "runtime": "proton",
-  "loader": "asi-loader",
-  "loaderOptional": true,
-  "loaderAsset": "^Ultimate-ASI-Loader\\.zip$",
+  "modsPath": "GTAIV",
+  "loader": "fusionfix",
+  "loaders": [
+    "iv-sdk-dotnet"
+  ],
+  "flatRules": [
+    {
+      "ext": ".asi",
+      "dir": "GTAIV/plugins"
+    }
+  ],
   "sites": {
-    "nexus": "gta4"
+    "nexus": "gta4",
+    "gtaInside": "gta4",
+    "libertyCity": "gta-4"
   },
   "quirks": [
-    "FusionFix is recommended for almost every setup."
+    "Luma installs FusionFix first: it fixes the PC port, loads .asi plugins from plugins and replacement files from the update folder, so most mods need no file overwriting.",
+    "Mods that bundle their own ASI loader (dinput8.dll) get FusionFix's instead, so there's never a second one.",
+    "IV-SDK .NET (for .NET scripts) is installed when a mod needs it, with .NET Framework 4.8 added to the Proton prefix automatically.",
+    "Games for Windows Live is gone from the Complete Edition; nothing to set up for it."
+  ],
+  "ignoreFiles": [
+    "dinput8.dll"
   ]
 }

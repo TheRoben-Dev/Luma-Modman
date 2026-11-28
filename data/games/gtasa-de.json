@@ -1,0 +1,30 @@
+{
+  "id": "gtasa-de",
+  "name": "Grand Theft Auto: San Andreas – The Definitive Edition",
+  "steam": [
+    1547000
+  ],
+  "detect": [
+    "Gameface/Binaries/Win64/SanAndreas.exe"
+  ],
+  "runtime": "proton",
+  "modsPath": "Gameface/Content/Paks/~mods",
+  "loader": "asi-loader",
+  "loaderOptional": true,
+  "loaders": [
+    "cleo-redux"
+  ],
+  "sites": {
+    "nexus": "grandtheftautothetrilogy",
+    "gtaInside": "gtasade",
+    "libertyCity": "gta-san-andreas-the-definitive-edition"
+  },
+  "quirks": [
+    "Texture and model mods (.pak) go in Paks/~mods. Script mods get the ASI loader and CLEO Redux, installed by Luma when a mod needs them.",
+    "Online services are not used by the game, so mods are safe here."
+  ],
+  "ignoreFiles": [
+    "dinput8.dll"
+  ],
+  "replacesUserFile": true
+}

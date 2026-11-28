@@ -38,6 +38,14 @@ public static class ModActions
             NexusManual(nexus, game, mod, file);
             return;
         }
+        if (site is LibertyCitySource)
+        {
+            App.Push(new ChoicePage($"LibertyCity hands out files only on its own page, after a short wait. Download {mod.Name} there, then add the file to Luma: it installs like any other mod.",
+                ("Open the download page", () => OpenUrl(mod.PageUrl)),
+                ("Add the downloaded file", () => App.Push(new AddFilePage(game))),
+                ("Cancel", () => { })));
+            return;
+        }
         if (file.DownloadUrl == null && site.Id == "curseforge")
         {
             App.Push(new ChoicePage($"The author of {mod.Name} only allows downloads from CurseForge's own website or app.",
@@ -57,6 +65,108 @@ public static class ModActions
             PageUrl = mod.PageUrl,
             Dependencies = (file.Dependencies.Count > 0 ? file.Dependencies : needs ?? []).ToList(),
         }, ct => site.DownloadAsync(game.Profile, mod.Id, file, ct));
+    }
+
+    /// <summary>
+    /// The game needs something before mods work (San Andreas' 1.0 program): fetch the program that fixes
+    /// it and start it, or open its page.
+    /// </summary>
+    public static void FixRequirement(DetectedGame game)
+    {
+        if (GameRequirements.Missing(game) is not { } r)
+        {
+            return;
+        }
+        if (!GameRequirements.CanFetch(r))
+        {
+            if (r.Url != null)
+            {
+                OpenUrl(r.Url);
+            }
+            return;
+        }
+        App.Push(new ChoicePage($"{r.Message}\n\nLuma downloads {r.ToolName} from its GitHub releases and starts it. Point it at {game.GameDir}, let it finish, then come back: Luma notices the change by itself.",
+            ($"Download and start {r.ToolName}", () => App.Busy($"Downloading {r.ToolName}…", (progress, ct) => GameRequirements.FetchAsync(Host, r, progress, ct), file =>
+            {
+                try
+                {
+                    GameRequirements.Start(file);
+                    App.Success($"{r.ToolName} is starting.");
+                }
+                catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
+                {
+                    App.Error($"Couldn't start {r.ToolName}: {e.Message}");
+                }
+            })),
+            ("Open its page", () => OpenUrl(r.Url ?? "https://github.com/" + r.Tool!["github:".Length..])),
+            ("Later", () => { })));
+    }
+
+    /// <summary>
+    /// "Set it up for me": writes the game's Steam launch option now when Steam is closed, else restarts
+    /// Steam once (a small helper does it, so it also works when Luma runs from Steam) and writes it then.
+    /// </summary>
+    public static void SetUpSteamNow(DetectedGame game, Action? done = null)
+    {
+        if (!Luma.Core.Steam.SteamShortcuts.SteamRunning(Host.Paths.Home))
+        {
+            var result = Host.SetUpGame(game, notify: false);
+            if (result is LaunchSetup.Set or LaunchSetup.Ready)
+            {
+                App.Success($"Done: starting {game.Title} from Steam now brings your mods.");
+                App.ScanGames();
+            }
+            else if (result == LaunchSetup.NotNeeded)
+            {
+                App.Success($"Nothing to set up yet: install a mod for {game.Title} first.");
+            }
+            else
+            {
+                App.Error("Couldn't write Steam's settings. The app log has the details; you can still paste the launch option yourself.");
+            }
+            done?.Invoke();
+            return;
+        }
+        var inGameMode = SteamSetup.InGameMode;
+        App.Push(new ChoicePage(
+            inGameMode
+                ? $"Steam only takes launch options while it's closed. Luma can restart Steam once and set {game.Title} up: Steam and Luma close for a few seconds and Steam comes back by itself."
+                : $"Steam only takes launch options while it's closed. Luma can restart Steam once and set {game.Title} up: it comes back by itself in a few seconds.",
+            ("Restart Steam and set it up", () =>
+            {
+                if (StartSteamHelper())
+                {
+                    App.Success("Restarting Steam to finish the setup…");
+                }
+                done?.Invoke();
+            }),
+            ("Later", () => { })));
+    }
+
+    /// <summary>Starts `luma steam-setup --restart` on its own (setsid on Linux), so it outlives Steam and Luma.</summary>
+    private static bool StartSteamHelper()
+    {
+        try
+        {
+            var cli = CliPath();
+            var psi = Luma.Core.Platform.IsWindows
+                ? new System.Diagnostics.ProcessStartInfo(cli) { UseShellExecute = false, CreateNoWindow = true }
+                : new System.Diagnostics.ProcessStartInfo("setsid") { UseShellExecute = false };
+            if (!Luma.Core.Platform.IsWindows)
+            {
+                psi.ArgumentList.Add("-f");
+                psi.ArgumentList.Add(cli);
+            }
+            psi.ArgumentList.Add("steam-setup");
+            psi.ArgumentList.Add("--restart");
+            System.Diagnostics.Process.Start(psi);
+            return true;
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            App.Error("Couldn't start Luma's Steam helper: " + e.Message);
+            return false;
+        }
     }
 
     /// <summary>Free Nexus accounts download through the site's "Mod Manager Download" button.</summary>

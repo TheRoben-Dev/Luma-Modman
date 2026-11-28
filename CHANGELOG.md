@@ -3,6 +3,18 @@
 Player-facing changes per release. The section for a version opens its GitHub release notes and
 the in-app "What's new" page.
 
+## 0.23.0
+
+- GTA support: San Andreas (classic), San Andreas Definitive Edition, GTA IV Complete Edition, and GTA V in both editions, Legacy and Enhanced, each with its own profile.
+- Three GTA mod sites in Browse, in both layouts: GTA5-Mods.com, GTAinside (direct downloads, no account) and LibertyCity (browse in Luma; files come only from its own page, so Luma opens it there and "Add the downloaded file" installs it). Sites that download as they are now come before Nexus without an account.
+- New loaders, fetched and installed by themselves when a mod needs them: Ultimate ASI Loader for 32-bit games, CLEO 5, Mod Loader, CLEO Redux, Script Hook V .NET (nightly, for Legacy) and Script Hook V .NET Enhanced, FusionFix and IV-SDK .NET. Script Hook V covers both GTA V editions. Simple Mods Loader (GTA V's mods folder) is linked from its page.
+- San Andreas: every mod gets its own folder in modloader, so nothing in the game is overwritten. Luma checks for the 1.0 game the mods need and, when it's missing, downloads and starts the open-source San Andreas downgrader for you.
+- GTA V: flat .asi plugins go next to the game and .NET scripts into scripts; the game starts with BattlEye off for story mode. GTA IV: FusionFix is installed first and .asi plugins go in its plugins folder.
+- Proton, done for you on Linux: the DLL overrides loaders need are written into the game's prefix (they hold however the game starts), the Steam launch option is set by itself whenever Steam is closed ("Set it up for me" restarts Steam once to do it now), and .NET Framework 4.8 and the Visual C++ runtime are added to the prefix with Protontricks for loaders that need them. Applies to every game and loader, not just GTA.
+- Smoother big mod lists: loader files that mods bundle (an extra dinput8.dll or vorbisFile.dll ASI loader, an older CLEO.asi, ScriptHookV.dll or Script Hook V .NET) are left out and the mod is marked as needing Luma's loader, and when two San Andreas mods bring the same .asi or CLEO script only one copy goes in, with no trip to Conflicts needed (you can still pick which one there).
+- If you made your own stand-in profile for a game Luma now supports itself (San Andreas, San Andreas DE, GTA V Enhanced), it's kept as .json.old and the built-in profile is used.
+- New CLI command: `luma steam-setup [--restart]` sets the launch options of every game with mods.
+
 ## 0.22.0
 
 - Mod loaders install themselves. When a mod needs a loader or script extender, Luma sees it in the mod's files (an SKSE plugin, a .reds script, a UE4SS Lua mod, an ArchiveXL .xl file) or in the requirements its site lists, downloads the newest official release and installs it with the mod, loaders it needs first (RED4ext before ArchiveXL). A message says what came along. Turn it off under Mod loaders if you'd rather pick yourself.

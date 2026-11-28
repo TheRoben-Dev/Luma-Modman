@@ -58,6 +58,44 @@ def package(ns, name):
     return None
 
 
+# GTA sites have no API: Luma reads their pages. Small pages in each site's markup.
+GTAINSIDE_LIST = """<nav><a href="/sanandreas/cars">Cars (5000)</a><a href="/sanandreas/mods">Mods (900)</a><a href="/sanandreas/skins">Skins (800)</a></nav>
+<a class="custombox mod" href="/sanandreas/mods/enb-series/119369-sa-directx-2-0"><div style="background-image: url('/icons/SA_DirectX.png')"></div>
+<h3 class="headline_mod">SA_DirectX 2.0</h3><div><i class="fas fa-user"></i> Makarus</div>
+<div><i class="fas fa-thumbs-up"></i> 647 | <i class="fas fa-calendar-alt"></i> 05/30/2018 | <i class="fas fa-download"></i> 7,127,233</div></a>
+<a class="custombox mod" href="/sanandreas/mods/scripts/12345-smoke-trainer"><div style="background-image: url('/icons/Trainer.png')"></div>
+<h3 class="headline_mod">Smoke Trainer</h3><div><i class="fas fa-user"></i> Luma</div>
+<div><i class="fas fa-thumbs-up"></i> 12 | <i class="fas fa-calendar-alt"></i> 11/20/2026 | <i class="fas fa-download"></i> 1,024</div></a>"""
+
+GTAINSIDE_MOD = """<h1 class="margin0">SA_DirectX 2.0</h1><li><i class="fas fa-calendar-alt"></i>05/30/2018</li>
+<li class="margintop5"><i class="fas fa-user"></i>Makarus</li><i class="fa fa-download"></i> 7,127,233 Downloads
+<a data-lightbox="image-1" href="/icons/SA_DirectX.png">x</a>
+<div id="moreContentDiv" class="overflowhidden"> New lighting and shaders for San Andreas. </div> <span class="width100"></span>"""
+
+LIBERTYCITY_LIST = """<div class="fileblock  menup"> <h3><a class="a_title pjx"  href="/files/gta-san-andreas/93-smoke-pack.html">Smoke Pack</a></h3>
+<img src="/icons/Smoke.png"><div class="p_value m_value"><a href="/files/gta-san-andreas/">GTA San Andreas</a> / <a href="/files/gta-san-andreas/mods/">Mods</a></div>
+<div class="p_row"><span class="p_title">Author:</span> <div class="p_value" title="Luma"><a href="#">Luma</a></div></div>
+<div class="p_row"><span class="p_title">Uploaded:</span> <div class="p_value">20 July 2026</div></div>
+<div class="p_row"><span class="p_title">Downloads:</span> <div class="p_value">89.8K</div></div><div class="description">A pack for the smoke test.</div></div>"""
+
+GTA5MODS_LIST = """<div class="file-list-obj"><a href="/scripts/smoke-menu" title="Smoke Menu"><img src="/icons/Menu.png" /></a>
+<div class="name"><a href="/scripts/smoke-menu" title="Smoke Menu">Smoke Menu</a></div><div class="version">1.0</div>
+<a href="/users/luma" title="luma">luma</a><span title="1,024 Downloads">1K</span><span title="12 Likes">12</span></div>"""
+
+
+def gta_page(path):
+    """The page a GTA site stand-in serves for this path, or None."""
+    if "/icons/" in path:
+        return None
+    if path.startswith("/gtainside/"):
+        return GTAINSIDE_MOD if "/mods/enb-series/" in path else GTAINSIDE_LIST
+    if path.startswith("/libertycity/"):
+        return LIBERTYCITY_LIST
+    if path.startswith("/gta5mods/"):
+        return GTA5MODS_LIST
+    return None
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -83,7 +121,9 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/api/experimental/package/") and len(parts) == 5:
             p = package(parts[3], parts[4])
             return self.send(200, p) if p else self.send(404, {"detail": "Not found."})
-        if path.startswith("/icons/"):
+        if (page := gta_page(path)) is not None:
+            return self.send(200, f"<html><body>{page}</body></html>".encode(), "text/html; charset=utf-8")
+        if "/icons/" in path:
             name = parts[-1][:-4]
             color = next((m[5] for m in MODS if m[1] == name), (128, 128, 128))
             return self.send(200, png(*color), "image/png")

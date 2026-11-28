@@ -18,12 +18,24 @@ public sealed record SiteIds
     /// <summary>CurseForge game slug ("hogwarts-legacy").</summary>
     public string? Curseforge { get; init; }
 
+    /// <summary>GTA5-Mods.com carries the game ("gta5"; the site has no other games).</summary>
+    public string? Gta5Mods { get; init; }
+
+    /// <summary>GTAinside.com game section ("sanandreas", "gtasade", "gta4", "gta5").</summary>
+    public string? GtaInside { get; init; }
+
+    /// <summary>LibertyCity.net files section ("gta-san-andreas", "gta-4", "gta-5").</summary>
+    public string? LibertyCity { get; init; }
+
     public IEnumerable<string> Names()
     {
         if (Thunderstore != null) yield return "Thunderstore";
         if (Modio != null) yield return "mod.io";
         if (Curseforge != null) yield return "CurseForge";
         if (Nexus != null) yield return "Nexus Mods";
+        if (Gta5Mods != null) yield return "GTA5-Mods.com";
+        if (GtaInside != null) yield return "GTAinside";
+        if (LibertyCity != null) yield return "LibertyCity";
     }
 }
 
@@ -99,6 +111,41 @@ public sealed record GameProfile
     /// for mods packed as just their files.
     /// </summary>
     public Dictionary<string, string> FileRules { get; init; } = new();
+
+    /// <summary>
+    /// Where a flat archive (just files, no folders) goes, decided by the first rule whose extension it
+    /// has: GTA V ".asi" → "" (next to the game), then ".dll" → "scripts" (Script Hook V .NET scripts).
+    /// All the archive's files go there together, so a plugin's .ini stays next to it.
+    /// </summary>
+    public List<FlatRule> FlatRules { get; init; } = new();
+
+    /// <summary>
+    /// Every mod gets a folder of its own in the mods folder (GTA San Andreas' modloader/&lt;mod&gt;/),
+    /// unless its archive is laid out from the game folder.
+    /// </summary>
+    public bool ModFolders { get; init; }
+
+    /// <summary>
+    /// Plugin extensions (".asi") that are one plugin whenever the name matches: when two mods' folders
+    /// hold the same one, only one copy goes in (the later mod's, or the player's pick).
+    /// </summary>
+    public List<string> SameByName { get; init; } = new();
+
+    /// <summary>
+    /// Files mods bring that Luma's own loaders already provide (an ASI loader's dinput8.dll, an older
+    /// CLEO.asi or ScriptHookV.dll bundled with a mod): left out when a mod is installed, and the mod is
+    /// marked as needing the loader instead. Matched by file name.
+    /// </summary>
+    public List<string> IgnoreFiles { get; init; } = new();
+
+    /// <summary>
+    /// The player may have a stand-in profile for this game from before Luma had it (in their own games
+    /// folder): it is renamed to *.json.old once, so this one is used.
+    /// </summary>
+    public bool ReplacesUserFile { get; init; }
+
+    /// <summary>A file the game must have before mods work (GTA San Andreas' 1.0 gta_sa.exe), and how to get there.</summary>
+    public GameRequirement? Requires { get; init; }
 
     /// <summary>
     /// A folder every mod has inside its own folder (The Witcher 3: "content", as in modX/content/scripts):
@@ -259,6 +306,31 @@ public sealed record PluginSettings
     public int MaxPlugins { get; init; } = 254;
 }
 
+/// <summary>
+/// Something the game needs before its mods work. <see cref="File"/> (relative to the game folder) must
+/// exist; when it doesn't, <see cref="Message"/> is shown with a button that fetches and starts
+/// <see cref="Tool"/> (a GitHub release, like the loaders), or opens <see cref="Url"/>.
+/// </summary>
+public sealed record GameRequirement
+{
+    public string File { get; init; } = "";
+    public string Title { get; init; } = "";
+    public string Message { get; init; } = "";
+
+    /// <summary>"github:owner/repo" of a program that fixes it.</summary>
+    public string? Tool { get; init; }
+
+    /// <summary>The release file of <see cref="Tool"/> for Linux and for Windows.</summary>
+    public string? LinuxAsset { get; init; }
+    public string? WindowsAsset { get; init; }
+
+    public string ToolName { get; init; } = "";
+    public string? Url { get; init; }
+}
+
+/// <summary>A flat archive holding a file with <see cref="Ext"/> goes to <see cref="Dir"/> (relative to the game folder).</summary>
+public sealed record FlatRule(string Ext, string Dir);
+
 /// <summary>One INI value: [Section] Key=Value in File (a location token path).</summary>
 public sealed record IniSetting(string File, string Section, string Key, string Value);
 
@@ -356,6 +428,12 @@ public sealed record LoaderInfo
 
     /// <summary>Names mod sites use for it in a mod's requirements ("Cyber Engine Tweaks", "CET").</summary>
     public List<string> Aliases { get; init; } = new();
+
+    /// <summary>
+    /// Windows runtimes it needs inside the game's Proton prefix, as winetricks verbs ("dotnet48",
+    /// "vcrun2022"): Luma adds them with Protontricks after installing the loader.
+    /// </summary>
+    public List<string> PrefixDeps { get; init; } = new();
 
     /// <summary>How its archive installs: "files" (as laid out) or "smapi" (SMAPI's installer bundle, unpacked for this OS).</summary>
     public string Kind { get; init; } = "files";

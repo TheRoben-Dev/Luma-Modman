@@ -8,14 +8,52 @@
     "GTA5.exe"
   ],
   "runtime": "proton",
-  "modsPath": "mods",
+  "modsPath": "",
   "loader": "scripthookv",
   "loaderOptional": true,
+  "loaders": [
+    "shvdn",
+    "simple-mods-loader"
+  ],
+  "flatRules": [
+    {
+      "ext": ".asi",
+      "dir": ""
+    },
+    {
+      "ext": ".dll",
+      "dir": "scripts"
+    },
+    {
+      "ext": ".cs",
+      "dir": "scripts"
+    },
+    {
+      "ext": ".vb",
+      "dir": "scripts"
+    }
+  ],
   "sites": {
-    "nexus": "gta5"
+    "gta5Mods": "gta5",
+    "nexus": "gta5",
+    "gtaInside": "gta5",
+    "libertyCity": "gta-5"
   },
   "quirks": [
-    "Story Mode only. GTA Online with mods gets accounts banned; Script Hook V refuses to run online.",
-    "The mods folder needs OpenIV's ASI loader, installed as a dependency."
-  ]
+    "Luma starts the game with BattlEye off (-nobattleye), which story-mode script mods need.",
+    "Story Mode only. GTA Online with mods gets accounts banned, and BattlEye keeps Online from running on Proton anyway.",
+    "Luma installs Script Hook V and Script Hook V .NET (with .NET Framework 4.8 in the Proton prefix) when a mod needs them. .asi plugins go next to the game, .NET scripts into scripts.",
+    "Copies of Script Hook V, Script Hook V .NET or dinput8.dll that mods bundle are left out: Luma keeps one current copy of each.",
+    "Mods that replace game files through the mods folder need a mods-folder loader (Simple Mods Loader or OpenIV's ASI), installed from its website. RPF edits still need OpenIV on Windows."
+  ],
+  "ignoreFiles": [
+    "dinput8.dll",
+    "ScriptHookV.dll",
+    "ScriptHookVDotNet.asi",
+    "ScriptHookVDotNet-Loader.asi",
+    "ScriptHookVDotNet.dll",
+    "ScriptHookVDotNet2.dll",
+    "ScriptHookVDotNet3.dll"
+  ],
+  "launchOptions": "-nobattleye"
 }
