@@ -162,6 +162,10 @@ public static class Archive
         {
             throw new InvalidDataException($"{display} is a web page, not a mod archive (the site sent an error or a login page). Download it again from the mod's page.");
         }
+        if (MissingPart(first) is { } missing)
+        {
+            throw new InvalidDataException($"Couldn't unpack {display}: part {missing} of it is missing. Put every part in the same folder and try again.");
+        }
         try
         {
             UnpackManaged(first, dest);
@@ -178,7 +182,9 @@ public static class Archive
             // The built-in unpacker couldn't do it (an unusual method, a damaged file): try a system tool if
             // there is one, then explain.
             Clear(dest);
-            if (RunTool(first, dest, out _))
+            // Only for methods the built-in unpacker lacks: a damaged or cut-off file is never handed on,
+            // since system tools may unpack what they can and report success.
+            if (e is not (IncompleteArchiveException or EndOfStreamException or MultiVolumeExtractionException) && RunTool(first, dest, out _))
             {
                 RemoveLinks(dest);
                 return;
