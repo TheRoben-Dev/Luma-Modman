@@ -112,6 +112,31 @@ public class SteamShortcutsTests : IDisposable
         Assert.False(SteamShortcuts.SteamRunning(_home));
     }
 
+    [LinuxFact]
+    public void HelperWaitsForSteamToCloseWithoutClosingIt()
+    {
+        var pid = Path.Combine(_home, ".steam", "steam.pid");
+        Directory.CreateDirectory(Path.GetDirectoryName(pid)!);
+        File.WriteAllText(pid, Environment.ProcessId.ToString());  // "Steam" is this test: running
+        Assert.False(Luma.Host.SteamSetup.WaitForSteamToClose(_home, TimeSpan.FromMilliseconds(300)));
+        File.WriteAllText(pid, "999999999");  // the player closed it
+        Assert.True(Luma.Host.SteamSetup.WaitForSteamToClose(_home, TimeSpan.FromSeconds(5)));
+    }
+
+    [Fact]
+    public void OnlyOneHelperWaitsAtATime()
+    {
+        using (var first = Luma.Host.SteamSetup.TakeWaitLock(_home, "steam-setup"))
+        {
+            Assert.NotNull(first);
+            Assert.Null(Luma.Host.SteamSetup.TakeWaitLock(_home, "steam-setup"));
+            using var other = Luma.Host.SteamSetup.TakeWaitLock(_home, "steam-add");
+            Assert.NotNull(other);
+        }
+        using var again = Luma.Host.SteamSetup.TakeWaitLock(_home, "steam-setup");
+        Assert.NotNull(again);
+    }
+
     [Fact]
     public void InstallsArtworkWithoutReplacingThePlayersOwn()
     {

@@ -1274,6 +1274,15 @@
     ", even though its name ends in {0}": ", obwohl der Name auf {0} endet",
     "it's packed with a method Luma can't unpack. Download a different file of the mod, or repack it as .zip or .7z": "es ist mit einem Verfahren gepackt, das Luma nicht entpacken kann. Lade eine andere Datei der Mod herunter oder packe sie neu als .zip oder .7z",
     "it looks damaged or didn't finish downloading. Download it again": "es scheint beschädigt oder nicht fertig heruntergeladen zu sein. Lade es erneut herunter",
-    "{0} unpacks to {1}, but only {2} is free. Make some room and try again.": "{0} braucht entpackt {1}, aber nur {2} sind frei. Schaffe Platz und versuche es erneut."
+    "{0} unpacks to {1}, but only {2} is free. Make some room and try again.": "{0} braucht entpackt {1}, aber nur {2} sind frei. Schaffe Platz und versuche es erneut.",
+    "Copied. If Steam pastes only a \"v\", press \"Set it up for me\" instead: Luma writes it into Steam's settings itself.": "Kopiert. Wenn Steam nur ein \"v\" einfügt, drück stattdessen \"Für mich einrichten\": Luma trägt sie selbst in Steams Einstellungen ein.",
+    "Luma writes the launch option into Steam's settings itself. If Steam is running, it asks you to restart Steam once.": "Luma trägt die Startoption selbst in Steams Einstellungen ein. Läuft Steam, bittet Luma dich, Steam einmal neu zu starten.",
+    "Steam reads shortcuts only when it starts, so Luma adds itself while Steam restarts.": "Steam liest Verknüpfungen nur beim Start, deshalb fügt Luma sich hinzu, während Steam neu startet.",
+    "Luma has set {0} up. Steam only takes the launch option while it's closed, so one step is left: restart Steam.": "Luma hat {0} eingerichtet. Steam übernimmt die Startoption nur, wenn es geschlossen ist, deshalb fehlt ein Schritt: Steam neu starten.",
+    "Press the STEAM button, open Power and choose Restart Steam (restarting the device works too). Luma closes with Steam; open it again afterwards.": "Drück die STEAM-Taste, öffne Ein/Aus und wähle Steam neu starten (ein Neustart des Geräts geht auch). Luma schließt sich mit Steam; öffne es danach wieder.",
+    "Right-click Steam in the taskbar tray and choose Exit, then open Steam again.": "Klick mit der rechten Maustaste auf Steam im Infobereich der Taskleiste und wähle Beenden, dann öffne Steam wieder.",
+    "In Steam choose Steam → Exit (or right-click its tray icon → Exit), then open Steam again.": "Wähle in Steam Steam → Beenden (oder Rechtsklick auf das Tray-Symbol → Beenden), dann öffne Steam wieder.",
+    "Luma finishes the moment Steam closes, so there's nothing else to do.": "Luma macht den Rest, sobald Steam sich schließt, du musst sonst nichts tun.",
+    "Got it": "Verstanden"
   }
 }

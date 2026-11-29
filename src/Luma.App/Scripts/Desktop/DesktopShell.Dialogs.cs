@@ -1064,8 +1064,10 @@ public partial class DesktopShell
         row.AddChild(field);
         row.AddChild(DesktopTheme.Button("Copy", () =>
         {
-            DisplayServer.ClipboardSet(option);
-            App.Success("Copied. Paste it in Steam's launch options.");
+            Clipboard.Set(option);
+            App.Success(SteamSetup.InGameMode
+                ? "Copied. If Steam pastes only a \"v\", press \"Set it up for me\" instead: Luma writes it into Steam's settings itself."
+                : "Copied. Paste it in Steam's launch options.");
         }, "Copies the launch option.", "PrimaryButton"));
         d.Body.AddChild(row);
         string[] steps =
@@ -1089,7 +1091,7 @@ public partial class DesktopShell
             App.Close(page);
         }, tooltip: "Reads Steam's settings again.");
         d.AddButton("Set it up for me", () => ModActions.SetUpSteamNow(game, () => App.Close(page)),
-            tooltip: "Luma writes the launch option into Steam's settings itself (Steam restarts once if it's running).");
+            tooltip: "Luma writes the launch option into Steam's settings itself. If Steam is running, it asks you to restart Steam once.");
         d.AddButton("Close", () => App.Close(page), primary: true);
         return ShowDialog(d, page);
     }

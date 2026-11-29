@@ -265,6 +265,12 @@ public sealed class AppHost
         }
     }
 
+    /// <summary>
+    /// A game's launch option now waits for Steam to close. The app starts a helper then that writes it
+    /// the moment the player closes or restarts Steam (Luma never closes Steam itself).
+    /// </summary>
+    public event Action<Luma.Core.Detection.DetectedGame>? SteamSetupWaiting;
+
     /// <summary>Games whose Steam launch option Luma writes the next time Steam is closed (game keys).</summary>
     public IReadOnlyCollection<string> SteamWaiting
     {
@@ -301,6 +307,7 @@ public sealed class AppHost
         }
         var hasMods = game.Profile.Moddable && Mods.Store(game).State.Mods.Count > 0;
         var result = ProtonSetup.EnsureLaunchOption(Paths.Home, game, CliPath, hasMods);
+        var waitingNow = false;
         lock (_steamWaiting)
         {
             if (result == LaunchSetup.Set)
@@ -309,7 +316,10 @@ public sealed class AppHost
             }
             if (result == LaunchSetup.WaitingForSteam)
             {
-                _steamWaiting.Add(game.Key);
+                if (_steamWaiting.Add(game.Key))
+                {
+                    waitingNow = true;
+                }
             }
             else
             {
@@ -320,6 +330,10 @@ public sealed class AppHost
         {
             ProtonSetup.ApplyDllOverrides(game, Mods.DllOverrides(game));
             SetUpRuntimes(game);
+        }
+        if (waitingNow)
+        {
+            SteamSetupWaiting?.Invoke(game);
         }
         if (result == LaunchSetup.Set && notify)
         {

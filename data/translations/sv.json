@@ -1274,6 +1274,15 @@
     ", even though its name ends in {0}": ", trots att namnet slutar på {0}",
     "it's packed with a method Luma can't unpack. Download a different file of the mod, or repack it as .zip or .7z": "den är packad med en metod som Luma inte kan packa upp. Ladda ner en annan fil av moden, eller packa om den som .zip eller .7z",
     "it looks damaged or didn't finish downloading. Download it again": "den verkar skadad eller blev inte färdignedladdad. Ladda ner den igen",
-    "{0} unpacks to {1}, but only {2} is free. Make some room and try again.": "{0} blir {1} uppackad, men bara {2} är ledigt. Frigör utrymme och försök igen."
+    "{0} unpacks to {1}, but only {2} is free. Make some room and try again.": "{0} blir {1} uppackad, men bara {2} är ledigt. Frigör utrymme och försök igen.",
+    "Copied. If Steam pastes only a \"v\", press \"Set it up for me\" instead: Luma writes it into Steam's settings itself.": "Kopierat. Om Steam bara klistrar in ett \"v\", tryck på \"Fixa det åt mig\" i stället: Luma skriver in det i Steams inställningar själv.",
+    "Luma writes the launch option into Steam's settings itself. If Steam is running, it asks you to restart Steam once.": "Luma skriver in startalternativet i Steams inställningar själv. Om Steam är igång ber den dig starta om Steam en gång.",
+    "Steam reads shortcuts only when it starts, so Luma adds itself while Steam restarts.": "Steam läser genvägar bara när det startar, så Luma lägger till sig själv medan Steam startar om.",
+    "Luma has set {0} up. Steam only takes the launch option while it's closed, so one step is left: restart Steam.": "Luma har ställt in {0}. Steam tar bara emot startalternativet när det är stängt, så ett steg återstår: starta om Steam.",
+    "Press the STEAM button, open Power and choose Restart Steam (restarting the device works too). Luma closes with Steam; open it again afterwards.": "Tryck på STEAM-knappen, öppna Ström och välj Starta om Steam (att starta om enheten fungerar också). Luma stängs med Steam; öppna det igen efteråt.",
+    "Right-click Steam in the taskbar tray and choose Exit, then open Steam again.": "Högerklicka på Steam i aktivitetsfältets meddelandefält och välj Avsluta, öppna sedan Steam igen.",
+    "In Steam choose Steam → Exit (or right-click its tray icon → Exit), then open Steam again.": "Välj Steam → Avsluta i Steam (eller högerklicka på dess ikon i systemfältet → Avsluta), öppna sedan Steam igen.",
+    "Luma finishes the moment Steam closes, so there's nothing else to do.": "Luma gör klart i samma stund som Steam stängs, så det finns inget mer att göra.",
+    "Got it": "Uppfattat"
   }
 }

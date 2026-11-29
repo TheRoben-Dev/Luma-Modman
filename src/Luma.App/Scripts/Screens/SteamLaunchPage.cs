@@ -52,11 +52,13 @@ public partial class SteamLaunchPage : Screen
         var items = new List<Control>
         {
             Add(col, new ActionButton("Set it up for me", () => ModActions.SetUpSteamNow(_game, () => App.Pop()),
-                "Luma writes the launch option into Steam's settings itself (Steam restarts once if it's running).")),
+                "Luma writes the launch option into Steam's settings itself. If Steam is running, it asks you to restart Steam once.")),
             Add(col, new ActionButton("Copy the launch option", () =>
             {
-                DisplayServer.ClipboardSet(option);
-                App.Success("Copied. Paste it in Steam's launch options.");
+                Clipboard.Set(option);
+                App.Success(SteamSetup.InGameMode
+                ? "Copied. If Steam pastes only a \"v\", press \"Set it up for me\" instead: Luma writes it into Steam's settings itself."
+                : "Copied. Paste it in Steam's launch options.");
             }, option)),
             Add(col, new ActionButton("I've set it: check again", () =>
             {

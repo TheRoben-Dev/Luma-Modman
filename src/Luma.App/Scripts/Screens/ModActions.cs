@@ -3,6 +3,7 @@ using Luma.Core.Detection;
 using Luma.Core.Games;
 using Luma.Core.Sources;
 using Luma.Host;
+using Luma.App.Ui;
 using Godot;
 
 namespace Luma.App.Screens;
@@ -103,52 +104,67 @@ public static class ModActions
     }
 
     /// <summary>
-    /// "Set it up for me": writes the game's Steam launch option now when Steam is closed, else restarts
-    /// Steam once (a small helper does it, so it also works when Luma runs from Steam) and writes it then.
+    /// "Set it up for me": writes the game's Steam launch option now when Steam is closed. When Steam is
+    /// running, Luma does everything else (Proton prefix overrides and runtimes) right away and leaves a
+    /// small helper waiting that writes the launch option the moment Steam closes, then asks the player to
+    /// restart Steam themselves. Luma never closes or restarts Steam: doing that from an app can leave
+    /// Game Mode on a black screen.
     /// </summary>
     public static void SetUpSteamNow(DetectedGame game, Action? done = null)
     {
-        if (!Luma.Core.Steam.SteamShortcuts.SteamRunning(Host.Paths.Home))
+        var result = Host.SetUpGame(game, notify: false);
+        if (result is LaunchSetup.Set or LaunchSetup.Ready)
         {
-            var result = Host.SetUpGame(game, notify: false);
-            if (result is LaunchSetup.Set or LaunchSetup.Ready)
-            {
-                App.Success($"Done: starting {game.Title} from Steam now brings your mods.");
-                App.ScanGames();
-            }
-            else if (result == LaunchSetup.NotNeeded)
-            {
-                App.Success($"Nothing to set up yet: install a mod for {game.Title} first.");
-            }
-            else
-            {
-                App.Error("Couldn't write Steam's settings. The app log has the details; you can still paste the launch option yourself.");
-            }
+            App.Success($"Done: starting {game.Title} from Steam now brings your mods.");
+            App.ScanGames();
+        }
+        else if (result == LaunchSetup.NotNeeded)
+        {
+            App.Success($"Nothing to set up yet: install a mod for {game.Title} first.");
+        }
+        else if (result == LaunchSetup.WaitingForSteam && StartSteamHelper("steam-setup", quiet: false))
+        {
             done?.Invoke();
+            PromptSteamRestart($"Luma has set {game.Title} up. Steam only takes the launch option while it's closed, so one step is left: restart Steam.");
             return;
         }
-        var inGameMode = SteamSetup.InGameMode;
-        App.Push(new ChoicePage(
-            inGameMode
-                ? $"Steam only takes launch options while it's closed. Luma can restart Steam once and set {game.Title} up: Steam and Luma close for a few seconds and Steam comes back by itself."
-                : $"Steam only takes launch options while it's closed. Luma can restart Steam once and set {game.Title} up: it comes back by itself in a few seconds.",
-            ("Restart Steam and set it up", () =>
-            {
-                if (StartSteamHelper())
-                {
-                    App.Success("Restarting Steam to finish the setup…");
-                }
-                done?.Invoke();
-            }),
-            ("Later", () => { })));
+        else if (result != LaunchSetup.WaitingForSteam)
+        {
+            App.Error("Couldn't write Steam's settings. The app log has the details; you can still paste the launch option yourself.");
+        }
+        done?.Invoke();
     }
 
-    /// <summary>Starts `luma steam-setup --restart` on its own (setsid on Linux), so it outlives Steam and Luma.</summary>
-    private static bool StartSteamHelper()
+    /// <summary>How to restart Steam by hand here (Game Mode, a desktop session, or Windows).</summary>
+    public static string SteamRestartSteps => SteamSetup.InGameMode
+        ? "Press the STEAM button, open Power and choose Restart Steam (restarting the device works too). Luma closes with Steam; open it again afterwards."
+        : Luma.Core.Platform.IsWindows
+            ? "Right-click Steam in the taskbar tray and choose Exit, then open Steam again."
+            : "In Steam choose Steam → Exit (or right-click its tray icon → Exit), then open Steam again.";
+
+    /// <summary>The "restart Steam yourself" prompt: what's left, how to do it, and a dismiss.</summary>
+    public static void PromptSteamRestart(string what) =>
+        App.Push(new ChoicePage(string.Join("\n\n", I18n.T(what), I18n.T(SteamRestartSteps), I18n.T("Luma finishes the moment Steam closes, so there's nothing else to do.")),
+            ("Got it", () => { })));
+
+    /// <summary>
+    /// Starts `luma &lt;command&gt; --wait` on its own (setsid on Linux), so it outlives Luma when Steam
+    /// closes: it waits for the player to close or restart Steam and writes Steam's settings then.
+    /// Only one helper per command waits at a time.
+    /// </summary>
+    public static bool StartSteamHelper(string command, bool quiet)
     {
+        if (System.Environment.GetEnvironmentVariable("LUMA_FAKE_SITES") != null)
+        {
+            return true;
+        }
         try
         {
             var cli = CliPath();
+            if (!File.Exists(cli))
+            {
+                throw new InvalidOperationException("the luma helper isn't next to the app (development build?)");
+            }
             var psi = Luma.Core.Platform.IsWindows
                 ? new System.Diagnostics.ProcessStartInfo(cli) { UseShellExecute = false, CreateNoWindow = true }
                 : new System.Diagnostics.ProcessStartInfo("setsid") { UseShellExecute = false };
@@ -157,14 +173,19 @@ public static class ModActions
                 psi.ArgumentList.Add("-f");
                 psi.ArgumentList.Add(cli);
             }
-            psi.ArgumentList.Add("steam-setup");
-            psi.ArgumentList.Add("--restart");
-            System.Diagnostics.Process.Start(psi);
+            psi.ArgumentList.Add(command);
+            psi.ArgumentList.Add("--wait");
+            System.Diagnostics.Process.Start(psi)?.Dispose();
+            AppLog.Info($"steam: helper waits for Steam to close ({command})");
             return true;
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            App.Error("Couldn't start Luma's Steam helper: " + e.Message);
+            AppLog.Warn($"steam: couldn't start the helper ({command}): {e.Message}");
+            if (!quiet)
+            {
+                App.Error("Couldn't start Luma's Steam helper: " + e.Message);
+            }
             return false;
         }
     }
