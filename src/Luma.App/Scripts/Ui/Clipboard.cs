@@ -6,9 +6,9 @@ namespace Luma.App.Ui;
 
 /// <summary>
 /// Copying that survives Game Mode. Godot's own clipboard lives only as long as Luma's window owns it,
-/// and under gamescope Steam's UI often can't read it (pasting then gives a lone "v"). So on Linux the
-/// text also goes to wl-copy and xclip/xsel when they're installed: they keep holding it in the
-/// background, also after Luma closes (a Steam restart), and fill the primary selection too.
+/// and under gamescope Steam runs on another Xwayland display than Luma, so its text fields can't
+/// read it (pasting then gives a lone "v"). So on Linux `luma clip-serve` holds the text on every X
+/// display of the session (and wl-copy too when installed), in the background, also after Luma closes.
 /// </summary>
 public static class Clipboard
 {
@@ -33,19 +33,30 @@ public static class Clipboard
             Hand(text, "wl-copy");
             Hand(text, "wl-copy", "--primary");
         }
-        if (x11 && !Hand(text, "xclip", "-selection", "clipboard"))
+        // Game Mode puts Steam and the apps it starts on separate Xwayland displays: hold the text on
+        // every display of the session (Luma's own helper, so nothing needs installing).
+        var cli = Path.Combine(Path.GetDirectoryName(OS.GetExecutablePath()) ?? ".", Luma.Core.Platform.CliBinary);
+        var displays = Luma.Host.X11Clipboard.Displays();
+        if (File.Exists(cli) && displays.Count > 0)
+        {
+            foreach (var display in displays)
+            {
+                HandPath(text, cli, "clip-serve", display);
+            }
+        }
+        else if (x11 && !Hand(text, "xclip", "-selection", "clipboard"))
         {
             Hand(text, "xsel", "--clipboard", "--input");
         }
     }
 
     /// <summary>Feeds the text to a clipboard tool in its own session, so it outlives Luma. False when it isn't installed.</summary>
-    private static bool Hand(string text, string tool, params string[] args)
+    private static bool Hand(string text, string tool, params string[] args) =>
+        Which(tool) is { } path && HandPath(text, path, args);
+
+    private static bool HandPath(string text, string path, params string[] args)
     {
-        if (Which(tool) is not { } path)
-        {
-            return false;
-        }
+        var tool = Path.GetFileName(path);
         try
         {
             var psi = new ProcessStartInfo("setsid") { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };

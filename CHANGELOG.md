@@ -3,6 +3,10 @@
 Player-facing changes per release. The section for a version opens its GitHub release notes and
 the in-app "What's new" page.
 
+## 0.25.2
+
+- "Copy the launch option" now really pastes in Steam's Game Mode. Game Mode runs Steam and Luma on separate displays, so Steam never saw what Luma copied and pasting gave only a "v". Luma now holds the copied text on every display of the session (Steam's included) for half an hour, or until you copy something else. Nothing extra needs to be installed.
+
 ## 0.25.1
 
 - Fixed: after "Set it up for me" and a Steam restart from Game Mode, the launch option still wasn't set. Luma waited for Steam's launcher script to exit, but that script stays running while Steam restarts. Luma now watches the Steam client itself and writes the launch option in the moment between the client closing and starting again.
