@@ -112,15 +112,40 @@ public class SteamShortcutsTests : IDisposable
         Assert.False(SteamShortcuts.SteamRunning(_home));
     }
 
+    /// <summary>A stand-in /proc entry.</summary>
+    private void FakeProcess(string proc, int pid, string comm, string exe, string? cmdline = null)
+    {
+        var dir = Path.Combine(proc, pid.ToString());
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, "comm"), comm + "\n");
+        File.WriteAllText(Path.Combine(dir, "cmdline"), (cmdline ?? exe) + "\0-gamepadui\0");
+        File.CreateSymbolicLink(Path.Combine(dir, "exe"), exe);
+    }
+
+    [LinuxFact]
+    public void TheClientCountsAsSteamNotSteamSh()
+    {
+        var proc = Path.Combine(_home, "proc");
+        FakeProcess(proc, 100, "bash", "/usr/bin/bash", "/bin/bash /home/deck/.local/share/Steam/steam.sh");
+        FakeProcess(proc, 101, "steamwebhelper", "/home/deck/.local/share/Steam/ubuntu12_64/steamwebhelper");
+        Assert.False(SteamShortcuts.ClientProcessRunning(proc));  // steam.sh waiting to restart the client
+        FakeProcess(proc, 102, "steam", "/home/deck/.local/share/Steam/ubuntu12_32/steam");
+        Assert.True(SteamShortcuts.ClientProcessRunning(proc));
+        Assert.True(SteamShortcuts.IsClientPath("/home/deck/.var/app/com.valvesoftware.Steam/.local/share/Steam/ubuntu12_64/steam (deleted)"));
+        Assert.False(SteamShortcuts.IsClientPath("/usr/bin/steam"));
+        Assert.Null(SteamShortcuts.ClientProcessRunning(Path.Combine(_home, "no-proc")));
+    }
+
     [LinuxFact]
     public void HelperWaitsForSteamToCloseWithoutClosingIt()
     {
-        var pid = Path.Combine(_home, ".steam", "steam.pid");
-        Directory.CreateDirectory(Path.GetDirectoryName(pid)!);
-        File.WriteAllText(pid, Environment.ProcessId.ToString());  // "Steam" is this test: running
-        Assert.False(Luma.Host.SteamSetup.WaitForSteamToClose(_home, TimeSpan.FromMilliseconds(300)));
-        File.WriteAllText(pid, "999999999");  // the player closed it
-        Assert.True(Luma.Host.SteamSetup.WaitForSteamToClose(_home, TimeSpan.FromSeconds(5)));
+        var proc = Path.Combine(_home, "proc");
+        FakeProcess(proc, 100, "bash", "/usr/bin/bash");
+        FakeProcess(proc, 102, "steam", "/home/deck/.local/share/Steam/ubuntu12_32/steam");
+        bool Running() => SteamShortcuts.ClientProcessRunning(proc) == true;
+        Assert.False(Luma.Host.SteamSetup.WaitForSteamToClose(_home, TimeSpan.FromMilliseconds(300), Running));
+        Directory.Delete(Path.Combine(proc, "102"), recursive: true);  // the player restarted Steam: the client is gone for a moment
+        Assert.True(Luma.Host.SteamSetup.WaitForSteamToClose(_home, TimeSpan.FromSeconds(5), Running));
     }
 
     [Fact]

@@ -14,7 +14,7 @@ public static class AppLog
 
     public static string? FilePath { get; private set; }
 
-    public static void Open(string dir)
+    public static void Open(string dir, string name = "app.log")
     {
         lock (Gate)
         {
@@ -25,7 +25,7 @@ public static class AppLog
             try
             {
                 Directory.CreateDirectory(dir);
-                var path = Path.Combine(dir, "app.log");
+                var path = Path.Combine(dir, name);
                 if (File.Exists(path) && new FileInfo(path).Length > MaxBytes)
                 {
                     File.Move(path, path + ".1", overwrite: true);

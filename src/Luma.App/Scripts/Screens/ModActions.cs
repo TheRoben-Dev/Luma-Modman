@@ -165,18 +165,48 @@ public static class ModActions
             {
                 throw new InvalidOperationException("the luma helper isn't next to the app (development build?)");
             }
-            var psi = Luma.Core.Platform.IsWindows
-                ? new System.Diagnostics.ProcessStartInfo(cli) { UseShellExecute = false, CreateNoWindow = true }
-                : new System.Diagnostics.ProcessStartInfo("setsid") { UseShellExecute = false };
-            if (!Luma.Core.Platform.IsWindows)
+            System.Diagnostics.ProcessStartInfo psi;
+            if (Luma.Core.Platform.IsWindows)
             {
+                psi = new System.Diagnostics.ProcessStartInfo(cli) { UseShellExecute = false, CreateNoWindow = true };
+            }
+            else if (Which("systemd-run") is { } systemdRun)
+            {
+                // A transient user service: outside Steam's process tree and cgroup, so Steam doesn't take
+                // it down with Luma when it exits (a setsid child of a Steam-launched app can be killed then).
+                psi = new System.Diagnostics.ProcessStartInfo(systemdRun) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+                foreach (var a in new[] { "--user", "--collect", "--quiet", $"--unit=luma-{command}-{System.DateTime.UtcNow:yyyyMMddHHmmss}", "--" })
+                {
+                    psi.ArgumentList.Add(a);
+                }
+                psi.ArgumentList.Add(cli);
+            }
+            else
+            {
+                psi = new System.Diagnostics.ProcessStartInfo("setsid") { UseShellExecute = false };
                 psi.ArgumentList.Add("-f");
                 psi.ArgumentList.Add(cli);
             }
             psi.ArgumentList.Add(command);
             psi.ArgumentList.Add("--wait");
-            System.Diagnostics.Process.Start(psi)?.Dispose();
-            AppLog.Info($"steam: helper waits for Steam to close ({command})");
+            using (var p = System.Diagnostics.Process.Start(psi))
+            {
+                if (p != null && psi.FileName.EndsWith("systemd-run", StringComparison.Ordinal))
+                {
+                    // systemd-run returns once the service is started; if the user manager isn't reachable, fall back.
+                    if (!p.WaitForExit(5000) || p.ExitCode != 0)
+                    {
+                        AppLog.Warn($"steam: systemd-run failed ({p.StandardError.ReadToEnd().Trim()}); using setsid");
+                        var fallback = new System.Diagnostics.ProcessStartInfo("setsid") { UseShellExecute = false };
+                        foreach (var a in new[] { "-f", cli, command, "--wait" })
+                        {
+                            fallback.ArgumentList.Add(a);
+                        }
+                        System.Diagnostics.Process.Start(fallback)?.Dispose();
+                    }
+                }
+            }
+            AppLog.Info($"steam: helper waits for Steam to close ({command}, via {Path.GetFileName(psi.FileName)})");
             return true;
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
@@ -189,6 +219,10 @@ public static class ModActions
             return false;
         }
     }
+
+    private static string? Which(string tool) =>
+        (System.Environment.GetEnvironmentVariable("PATH") ?? "/usr/bin:/bin").Split(':')
+            .Select(d => Path.Combine(d, tool)).FirstOrDefault(File.Exists);
 
     /// <summary>Free Nexus accounts download through the site's "Mod Manager Download" button.</summary>
     private static void NexusManual(NexusSource nexus, DetectedGame game, ModSummary mod, ModFile file)

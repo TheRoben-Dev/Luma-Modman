@@ -38,6 +38,9 @@ internal static class Cli
         Luma never downloads games, DRM bypasses or pirated content.
         """;
 
+    /// <summary>The --wait helpers log to logs/steam-helper.log next to the app's own log.</summary>
+    private static void OpenHelperLog(AppHost host) => AppLog.Open(Path.Combine(host.Paths.Data, "logs"), "steam-helper.log");
+
     /// <summary>How long a --wait helper waits for the player to close or restart Steam.</summary>
     private static readonly TimeSpan WaitLimit = TimeSpan.FromHours(6);
 
@@ -133,11 +136,15 @@ internal static class Cli
                         {
                             return 0;
                         }
+                        OpenHelperLog(host);
                         host.Games.Scan();
+                        AppLog.Info("steam-add: waiting for Steam to close");
                         if (!SteamSetup.WaitForSteamToClose(host.Paths.Home, WaitLimit))
                         {
+                            AppLog.Warn("steam-add: Steam didn't close in time; gave up");
                             return 1;
                         }
+                        AppLog.Info("steam-add: Steam closed");
                     }
                     if (restart && !SteamSetup.CloseSteam(host.Paths.Home, TimeSpan.FromSeconds(30)))
                     {
@@ -175,10 +182,14 @@ internal static class Cli
                         {
                             return 0;
                         }
+                        OpenHelperLog(host);
+                        AppLog.Info("steam-setup: waiting for Steam to close");
                         if (!SteamSetup.WaitForSteamToClose(host.Paths.Home, WaitLimit))
                         {
+                            AppLog.Warn("steam-setup: Steam didn't close in time; gave up");
                             return 1;
                         }
+                        AppLog.Info("steam-setup: Steam closed, writing launch options");
                     }
                     if (restart && !SteamSetup.CloseSteam(host.Paths.Home, TimeSpan.FromSeconds(60)))
                     {
@@ -191,6 +202,7 @@ internal static class Cli
                         Console.WriteLine($"{key}: Steam is running; close or restart Steam, or run `luma steam-setup --wait` and then restart it.");
                     }
                     Console.WriteLine($"Launch options set for {set} game{(set == 1 ? "" : "s")}.");
+                    AppLog.Info($"steam-setup: launch options set for {set} game(s)");
                     if (restart && !Luma.Core.Steam.SteamShortcuts.SteamRunning(host.Paths.Home))
                     {
                         SteamSetup.StartSteam();

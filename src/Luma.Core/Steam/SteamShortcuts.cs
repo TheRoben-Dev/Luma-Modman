@@ -118,12 +118,21 @@ public sealed class SteamShortcuts
         return dirs.OrderByDescending(d => d.Used).Select(d => d.Dir).ToList();
     }
 
-    /// <summary>True while a Steam client is running for this user (its pid file names a live process).</summary>
+    /// <summary>
+    /// True while the Steam client is running for this user. On Linux that's the client binary itself
+    /// (ubuntu12_32/steam or ubuntu12_64/steam) and not steam.pid: the pid file names steam.sh, which
+    /// stays alive while the client restarts (Game Mode's "Restart Steam", updates), and that gap is
+    /// exactly when Steam's settings can be written. The pid file is the fallback when /proc can't be read.
+    /// </summary>
     public static bool SteamRunning(string home)
     {
         if (OperatingSystem.IsWindows())
         {
             return WindowsSteam.Running();
+        }
+        if (ClientProcessRunning() is { } running)
+        {
+            return running;
         }
         foreach (var pidFile in new[] { Path.Combine(home, ".steam", "steam.pid"), Path.Combine(home, ".var", "app", "com.valvesoftware.Steam", ".steam", "steam.pid") })
         {
@@ -139,6 +148,68 @@ public sealed class SteamShortcuts
             }
         }
         return false;
+    }
+
+    /// <summary>Whether a Steam client binary runs as this user (Linux), or null when /proc can't tell.</summary>
+    public static bool? ClientProcessRunning(string proc = "/proc") => ClientProcessIds(proc) is { } ids ? ids.Count > 0 : null;
+
+    /// <summary>The Steam client processes (Linux), or null when /proc can't tell.</summary>
+    public static List<int>? ClientProcessIds(string proc = "/proc")
+    {
+        var found = new List<int>();
+        string[] pids;
+        try
+        {
+            pids = Directory.GetDirectories(proc);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+        var readable = 0;
+        foreach (var dir in pids)
+        {
+            if (!int.TryParse(Path.GetFileName(dir), out var pid))
+            {
+                continue;
+            }
+            try
+            {
+                var comm = File.ReadAllText(Path.Combine(dir, "comm")).Trim();
+                readable++;
+                if (comm != "steam")
+                {
+                    continue;
+                }
+                string? exe = null;
+                try
+                {
+                    exe = new FileInfo(Path.Combine(dir, "exe")).LinkTarget;
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                }
+                if (IsClientPath(exe) || IsClientPath(File.ReadAllText(Path.Combine(dir, "cmdline")).Split('\0')[0]))
+                {
+                    found.Add(pid);
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+            }
+        }
+        return readable > 0 ? found : null;
+    }
+
+    /// <summary>.../ubuntu12_32/steam or .../ubuntu12_64/steam: the client, not steam.sh or a wrapper.</summary>
+    public static bool IsClientPath(string? path)
+    {
+        if (string.IsNullOrEmpty(path))
+        {
+            return false;
+        }
+        path = path.Replace(" (deleted)", "");
+        return Path.GetFileName(path) == "steam" && Path.GetFileName(Path.GetDirectoryName(path) ?? "").StartsWith("ubuntu12_", StringComparison.Ordinal);
     }
 
     public static SteamShortcuts Load(string configDir)
