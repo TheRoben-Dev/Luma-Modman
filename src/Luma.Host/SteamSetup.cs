@@ -96,14 +96,26 @@ public static class SteamSetup
     /// the caller can write Steam's settings in the moment between Steam exiting and starting again.
     /// False when <paramref name="timeout"/> passes first.
     /// </summary>
-    public static bool WaitForSteamToClose(string home, TimeSpan timeout)
+    public static bool WaitForSteamToClose(string home, TimeSpan timeout, Func<bool>? running = null)
     {
+        running ??= () => SteamShortcuts.SteamRunning(home);
         var until = DateTime.UtcNow + timeout;
-        while (SteamShortcuts.SteamRunning(home))
+        while (running())
         {
             if (DateTime.UtcNow >= until)
             {
                 return false;
+            }
+            // Linux: watch the client's own pids closely (cheap), so the write lands in the second or two
+            // before Game Mode starts Steam again; a full look through /proc only every few seconds.
+            if (!Platform.IsWindows && SteamShortcuts.ClientProcessIds() is { Count: > 0 } pids)
+            {
+                var recheck = DateTime.UtcNow.AddSeconds(5);
+                while (pids.Any(Platform.ProcessAlive) && DateTime.UtcNow < recheck)
+                {
+                    Thread.Sleep(50);
+                }
+                continue;
             }
             Thread.Sleep(100);
         }

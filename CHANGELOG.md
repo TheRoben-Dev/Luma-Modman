@@ -3,6 +3,12 @@
 Player-facing changes per release. The section for a version opens its GitHub release notes and
 the in-app "What's new" page.
 
+## 0.25.1
+
+- Fixed: after "Set it up for me" and a Steam restart from Game Mode, the launch option still wasn't set. Luma waited for Steam's launcher script to exit, but that script stays running while Steam restarts. Luma now watches the Steam client itself and writes the launch option in the moment between the client closing and starting again.
+- The helper that waits for Steam now runs as its own background service (systemd-run), so Steam closing can't take it down along with Luma.
+- The helper keeps its own log (logs/steam-helper.log, next to the app log), so you can see what it did.
+
 ## 0.25.0
 
 - Luma no longer restarts Steam itself. Restarting Steam from an app could leave Game Mode on a black screen. Now "Set it up for me" does all of the setup at once (Proton DLL overrides and runtimes) and asks you to restart Steam yourself, with the steps for Game Mode, a desktop session or Windows. A small helper writes the launch option the moment Steam closes, so it's in place when Steam comes back. This works the same in the controller and desktop layouts.
