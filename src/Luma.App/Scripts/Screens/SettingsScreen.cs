@@ -291,24 +291,12 @@ public partial class SettingsScreen : TwoPaneScreen
             }
             return;
         }
-        if (SteamSetup.InGameMode)
+        // Luma never closes or restarts Steam itself (from Game Mode that can end on a black screen):
+        // a helper adds the shortcut the moment the player restarts Steam.
+        if (ModActions.StartSteamHelper("steam-add", quiet: false))
         {
-            App.Push(new ChoicePage("Steam reads shortcuts only when it starts, and it can't be closed from Game Mode. Switch to Desktop Mode and add Luma from there, or run the installer again.",
-                ("OK", () => { })));
-            return;
+            ModActions.PromptSteamRestart("Steam reads shortcuts only when it starts, so Luma adds itself while Steam restarts.");
         }
-        App.Push(new ChoicePage("Steam reads shortcuts only when it starts. Luma can close Steam, add itself, and start Steam again.",
-            ("Close Steam and add Luma", () => App.Busy("Adding Luma to Steam…", (_, _) => Task.Run(() =>
-            {
-                if (!SteamSetup.CloseSteam(home, TimeSpan.FromSeconds(30)))
-                {
-                    throw new InvalidOperationException("Steam didn't close. Exit it yourself (Steam → Exit), then try again.");
-                }
-                var n = SteamSetup.Add(home, dir);
-                SteamSetup.StartSteam();
-                return n;
-            }), _ => App.Success("Luma is in your Steam library."), cancellable: false)),
-            ("Cancel", () => { })));
     }
 
     private void BuildAbout(VBoxContainer col, Action<Control> Add)

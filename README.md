@@ -30,7 +30,8 @@ Luma has two layouts with the same features:
 Mods are kept in Luma's folder. Steam links them in at every start (and takes them out when the
 game closes) through a launch option. Luma writes it into Steam's settings by itself for every
 game with mods whenever Steam is closed; **Mods → Start with mods from Steam → Set it up for me**
-does it right away (Steam restarts once if it's running). The line it sets is:
+does it right away. If Steam is running, Luma does everything else at once and asks you to restart
+Steam yourself (Luma never closes Steam): the launch option goes in the moment Steam closes. The line it sets is:
 
 ```
 "/home/deck/Applications/Luma/luma" run -- %command%

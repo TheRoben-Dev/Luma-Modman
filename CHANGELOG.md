@@ -3,6 +3,14 @@
 Player-facing changes per release. The section for a version opens its GitHub release notes and
 the in-app "What's new" page.
 
+## 0.25.0
+
+- Luma no longer restarts Steam itself. Restarting Steam from an app could leave Game Mode on a black screen. Now "Set it up for me" does all of the setup at once (Proton DLL overrides and runtimes) and asks you to restart Steam yourself, with the steps for Game Mode, a desktop session or Windows. A small helper writes the launch option the moment Steam closes, so it's in place when Steam comes back. This works the same in the controller and desktop layouts.
+- Mods installed while Steam is running get their launch option the next time you close or restart Steam, even while Luma isn't open.
+- "Add Luma to Steam" works the same way, so it now works from Game Mode too: restart Steam when Luma asks and the shortcut is there.
+- "Copy the launch option" holds up in Game Mode, where pasting used to give only a "v": the text also goes to the system clipboard tools (wl-copy, xclip) and stays there after Luma closes. If Steam still won't paste it, "Set it up for me" writes it for you.
+- CLI: `luma steam-setup --wait` and `luma steam-add --wait` wait for you to close or restart Steam, then do their work.
+
 ## 0.24.0
 
 - Every common mod archive unpacks with nothing extra installed, on SteamOS, Bazzite and Windows alike: .zip, .7z (including BCJ2 and zstd), .rar from old RAR to RAR5 (solid too), .tar and .tar.gz/.xz/.bz2/.zst/.lz, and single .gz/.xz/.bz2/.zst files. Luma no longer depends on bsdtar or 7-Zip being on the system; it only falls back to them for rare packing methods.

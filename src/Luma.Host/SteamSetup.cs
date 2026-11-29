@@ -91,6 +91,46 @@ public static class SteamSetup
         return false;
     }
 
+    /// <summary>
+    /// Waits until Steam isn't running (the player closes or restarts it) and returns right away then, so
+    /// the caller can write Steam's settings in the moment between Steam exiting and starting again.
+    /// False when <paramref name="timeout"/> passes first.
+    /// </summary>
+    public static bool WaitForSteamToClose(string home, TimeSpan timeout)
+    {
+        var until = DateTime.UtcNow + timeout;
+        while (SteamShortcuts.SteamRunning(home))
+        {
+            if (DateTime.UtcNow >= until)
+            {
+                return false;
+            }
+            Thread.Sleep(100);
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// Holds a lock so only one helper waits for Steam at a time; null when another one already does.
+    /// Dispose it when done.
+    /// </summary>
+    public static IDisposable? TakeWaitLock(string runtimeDir, string name)
+    {
+        try
+        {
+            Directory.CreateDirectory(runtimeDir);
+            return new FileStream(Path.Combine(runtimeDir, name + ".lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>steam.exe on Windows (from the registry); "steam" from PATH on Linux.</summary>
     private static string? SteamCommand() => OperatingSystem.IsWindows() ? Luma.Core.WindowsSteam.Exe() : "steam";
 

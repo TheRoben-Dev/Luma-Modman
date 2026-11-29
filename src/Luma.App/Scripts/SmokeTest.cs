@@ -283,6 +283,10 @@ public partial class SmokeTest : Node
         Step("gta-fix-row", () => FindFocusable(GetTree().Root, "Script mods, CLEO and Mod Loader")?.GrabFocus(), wait: 0.6, expect: "Script mods, CLEO");
         Step("gta-fix", () => Press(Pad.Accept), wait: 0.8, check: () => HasText("GTA SA Open Downgrader"));
         Step("gta-fix-later", () => Press(Pad.Back), wait: 0.6, tab: "Mods");
+        // Luma never restarts Steam: it asks the player to, and B dismisses the prompt.
+        Step("steam-restart-prompt", () => Luma.App.Screens.ModActions.PromptSteamRestart("Luma has set GTA San Andreas up. Steam only takes the launch option while it's closed, so one step is left: restart Steam."),
+            wait: 0.8, check: () => HasText("restart Steam") ?? HasText("Got it"));
+        Step("steam-restart-dismiss", () => Press(Pad.Back), wait: 0.6, tab: "Mods");
         Step("gta-browse", () => Main.Instance.SwitchTab("Browse"), wait: 1.0, tab: "Browse", check: () => HasText("GTAinside"));
         Step("gta-site", () =>
         {
@@ -651,6 +655,9 @@ public partial class SmokeTest : Node
         Step("desktop-import-pack-done", () => Key(Godot.Key.Escape), wait: 1.0, check: NoDialogs);
         Step("desktop-steam", () => Main.Instance.Push(new Luma.App.Screens.SteamLaunchPage(Host().ActiveGame!)), wait: 1.0, check: () => DialogOpen("Start with mods from Steam"));
         Step("desktop-steam-close", () => Key(Godot.Key.Escape), wait: 0.8, check: NoDialogs);
+        Step("desktop-steam-restart", () => Luma.App.Screens.ModActions.PromptSteamRestart("Luma has set Lethal Company up. Steam only takes the launch option while it's closed, so one step is left: restart Steam."),
+            wait: 1.0, check: () => DialogOpen("") ?? HasText("Got it"));
+        Step("desktop-steam-restart-close", () => FindButton("Got it", inDialog: true)?.EmitSignal(BaseButton.SignalName.Pressed), wait: 0.8, check: NoDialogs);
         Step("desktop-settings", () => Key(Godot.Key.Key4, ctrl: true), wait: 1.0, tab: "Settings");
         foreach (var cat in new[] { "Mod sites", "Appearance", "Sound & feel", "Layout", "Updates", "About" })
         {

@@ -1351,6 +1351,7 @@ public partial class Main : Control
                 Error(text);
             }
         }).CallDeferred();
+        Host.SteamSetupWaiting += _ => Callable.From(() => ModActions.StartSteamHelper("steam-setup", quiet: true)).CallDeferred();
         Host.LoaderQueued += (loader, mod) => Callable.From(() =>
             Success(mod != null ? $"{mod} needs {loader.Name}: installing it too" : $"Installing {loader.Name}")).CallDeferred();
         Host.StartAutoInstall();
