@@ -148,6 +148,19 @@ public class SteamShortcutsTests : IDisposable
         Assert.True(Luma.Host.SteamSetup.WaitForSteamToClose(_home, TimeSpan.FromSeconds(5), Running));
     }
 
+    [LinuxFact]
+    public void FindsEveryXDisplayOfTheSession()
+    {
+        var dir = Path.Combine(_home, "x11");
+        Directory.CreateDirectory(dir);
+        foreach (var n in new[] { "X1", "X0", "X10", "Xnope" })
+        {
+            File.WriteAllText(Path.Combine(dir, n), "");
+        }
+        Assert.Equal([":0", ":1", ":10"], Luma.Host.X11Clipboard.Displays(dir));
+        Assert.Empty(Luma.Host.X11Clipboard.Displays(Path.Combine(_home, "none")));
+    }
+
     [Fact]
     public void OnlyOneHelperWaitsAtATime()
     {

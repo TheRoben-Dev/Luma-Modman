@@ -209,6 +209,12 @@ internal static class Cli
                     }
                     return 0;
                 }
+                case "clip-serve" when args.Length > 1:
+                {
+                    // Started by the app's copy: holds stdin's text as the clipboard on one X display.
+                    var text = Console.In.ReadToEnd();
+                    return X11Clipboard.Serve(args[1], text, TimeSpan.FromMinutes(30)) ? 0 : 1;
+                }
                 case "run":
                     GameProcess.HideOwnConsole();
                     return Launch.Run(host, args[1..]);
