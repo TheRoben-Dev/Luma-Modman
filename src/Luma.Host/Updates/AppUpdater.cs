@@ -67,8 +67,22 @@ public sealed class AppUpdater
     /// app binary and the launcher that we can write next to. Not for dev builds or packages.
     /// </summary>
     public bool CanSelfUpdate =>
-        File.Exists(Path.Combine(InstallDir, Package.Binary)) && File.Exists(Path.Combine(InstallDir, Package.Launcher)) &&
-        Directory.GetParent(Trim(InstallDir)) is { } parent && IsWritable(parent.FullName);
+        !Packaged && IsInstall && Directory.GetParent(Trim(InstallDir)) is { } parent && IsWritable(parent.FullName);
+
+    /// <summary>The install folder holds the app binary and its launcher (an installed copy, not a dev build).</summary>
+    public bool IsInstall => File.Exists(Path.Combine(InstallDir, Package.Binary)) && File.Exists(Path.Combine(InstallDir, Package.Launcher));
+
+    /// <summary>The marker a distribution package (Flatpak, RPM, AUR...) ships to say it updates Luma itself.</summary>
+    public const string PackagedMarker = "/usr/share/luma/packaged";
+
+    /// <summary>
+    /// Linux only: Luma came from a distribution package (<see cref="PackagedMarker"/> exists, or
+    /// LUMA_PACKAGED=1), so the package manager updates it and Luma's own updater is hidden.
+    /// </summary>
+    public bool Packaged { get; init; } = IsPackaged(Environment.GetEnvironmentVariable, File.Exists, OperatingSystem.IsWindows());
+
+    public static bool IsPackaged(Func<string, string?> env, Func<string, bool> exists, bool windows) =>
+        !windows && (env("LUMA_PACKAGED") == "1" || exists(PackagedMarker));
 
     public bool CanRollback => Directory.Exists(PreviousDir) && AppBinary(PreviousDir) != null;
 

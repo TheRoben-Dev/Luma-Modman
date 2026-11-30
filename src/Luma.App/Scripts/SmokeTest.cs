@@ -259,6 +259,17 @@ public partial class SmokeTest : Node
         // A mod archive dropped on the window installs like one picked from a file.
         Step("drop-file", () => Main.Instance.DropFiles([DroppedZip()]), wait: 2.5, tab: "Mods", check: () =>
             Host().Mods.Store(Host().ActiveGame!).State.Find("local:Smoke_Dropped") != null ? null : "the dropped archive wasn't installed");
+        // From the desktop: `luma open KEY` shows that game's mods, an unknown key the game list,
+        // `luma install ARCHIVE --game KEY` asks first and installs only after the confirm.
+        Step("cli-open", () => Request("open", "steam:1966720"), wait: 2.0, tab: "Mods", check: () =>
+            Host().ActiveGame?.Key == "steam:1966720" ? null : "luma open didn't switch to Lethal Company");
+        Step("cli-open-unknown", () => Request("open", "steam:999999"), wait: 3.0, check: () => HasText("Pick a game"));
+        Step("cli-open-unknown-back", () => Press(Pad.Back), wait: 0.8, tab: "Mods");
+        Step("cli-install-ask", () => Request("install", "skyrimspecialedition", CliZip()), wait: 2.0, check: () =>
+            HasText("as a mod for The Elder Scrolls V: Skyrim Special Edition?")
+            ?? (Host().Mods.Store(Host().ActiveGame!).State.Find("local:Smoke_Cli") == null ? null : "installed before the confirm"));
+        Step("cli-install", () => Press(Pad.Accept), wait: 2.5, tab: "Mods", check: () =>
+            Host().ActiveGame?.Key == "steam:489830" && Host().Mods.Store(Host().ActiveGame!).State.Find("local:Smoke_Cli") != null ? null : "the archive wasn't installed for Skyrim");
         // A Nexus collection: the link is asked for; a collection (here from a fixture, no network) imports into a new profile.
         Step("collection-ask", () =>
         {
@@ -773,6 +784,14 @@ public partial class SmokeTest : Node
         Step("desktop-left-in-cleanup", () => Host().Mods.Undeploy(Host().ActiveGame!), wait: 0.5);
         Step("desktop-drop", () => Main.Instance.DropFiles([DroppedZip(), UnpackedMod()]), wait: 3.0, tab: "Mods", check: () =>
             Host().Mods.Store(Host().ActiveGame!).State is var st && st.Find("local:Smoke_Dropped") != null && st.Find("local:Smoke_Unpacked") != null ? null : "the dropped archive and folder weren't both installed");
+        Step("desktop-cli-open", () => Request("open", "steam:1966720"), wait: 2.0, tab: "Mods", check: () =>
+            NoDialogs() ?? (Host().ActiveGame?.Key == "steam:1966720" ? null : "luma open didn't switch to Lethal Company"));
+        Step("desktop-cli-open-unknown", () => Request("open", "steam:999999"), wait: 3.0, check: () => HasText("Pick one from the list"));
+        Step("desktop-cli-install-ask", () => Request("install", null, CliZip()), wait: 2.0, check: () =>
+            DialogOpen("Luma") ?? HasText("Which game is Smoke Cli.zip for?")
+            ?? (Host().Mods.Store(Host().ActiveGame!).State.Find("local:Smoke_Cli") == null ? null : "installed before the confirm"));
+        Step("desktop-cli-install", () => FindButton("The Elder Scrolls V: Skyrim Special Edition", inDialog: true)?.EmitSignal(BaseButton.SignalName.Pressed), wait: 2.5, tab: "Mods", check: () =>
+            NoDialogs() ?? (Host().ActiveGame?.Key == "steam:489830" && Host().Mods.Store(Host().ActiveGame!).State.Find("local:Smoke_Cli") != null ? null : "the archive wasn't installed for Skyrim"));
         Step("desktop-add-folder", () => Key(Godot.Key.O, shift: true, ctrl: true), wait: 1.0, check: () => DialogOpen("Add an unpacked mod"));
         Step("desktop-add-folder-close", () => Key(Godot.Key.Escape), wait: 0.8, check: NoDialogs);
         Step("desktop-collection", () => Luma.App.Screens.CollectionActions.Show(SmokeCollection()), wait: 1.0, check: () =>
@@ -863,6 +882,22 @@ public partial class SmokeTest : Node
             using var z = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create);
             using var w = new StreamWriter(z.CreateEntry("SmokeDropped.esp").Open());
             w.Write("dropped");
+        }
+        return zip;
+    }
+
+    /// <summary>What `luma open` / `luma install` drop for the app.</summary>
+    private static void Request(string action, string? game, string? archive = null) =>
+        Luma.Host.DesktopIntegration.Drop(Host().Paths, new Luma.Host.DesktopIntegration.Request { Action = action, Game = game, Archive = archive });
+
+    private static string CliZip()
+    {
+        var zip = Path.Combine(Host().Paths.Data, "Smoke Cli.zip");
+        if (!File.Exists(zip))
+        {
+            using var z = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create);
+            using var w = new StreamWriter(z.CreateEntry("SmokeCli.esp").Open());
+            w.Write("from the command line");
         }
         return zip;
     }

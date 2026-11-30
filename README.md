@@ -45,6 +45,22 @@ On Windows the line is the same with Luma's Windows path:
 
 For other launchers, use **Put the mods in the game now** and **Take the mods out** when done.
 
+### Desktop integration (Linux)
+
+Launchers, file managers and desktop widgets can call the `luma` command line:
+
+| Command | What it does |
+| --- | --- |
+| `luma games --json` | The installed games Luma supports, as a JSON array: `key`, `title`, `store` (`steam`, `heroic`, `lutris`, or `flatpak` when the launcher is the Flatpak one), `appId` (Steam app id, else `null`), `moddable`, `folder`. Same scan as `luma games`; nothing is written. |
+| `luma open <game>` | Shows that game's mods in Luma, in the running app or a new one. `<game>` is a key (`steam:489830`) or a profile id (`skyrimspecialedition`). An unknown game opens the game list with a one-line note (exit code 1). |
+| `luma install <archive> [--game <game>]` | Hands a mod archive to Luma, which asks which game it's for and installs it like a download (install options included) only after you confirm in the window. The game is preselected with `--game`, or when only one installed game can be modded. Accepts `file://` URIs. |
+
+Both `open` and `install` work in the controller and desktop layouts. A file manager entry could be
+`Exec="/home/deck/Applications/Luma/luma" install %f`.
+
+Distribution packages can ship an empty `/usr/share/luma/packaged` (or set `LUMA_PACKAGED=1`) to hide
+Luma's own updater; the package manager then updates it.
+
 ### Windows (10 and 11, x64)
 
 1. Download `Luma-windows-x86_64.zip` from the [latest release](https://github.com/TheRoben-Dev/Luma-Modman/releases/latest)
@@ -163,7 +179,7 @@ names. Without them the Windows build ships unsigned and SmartScreen asks before
 src/
   Luma.Core/   Godot-free: paths, game profiles, detection, mod store and deployment
   Luma.Host/   composition root shared by the app and the CLI, settings, self-update, log
-  Luma.Cli/    `luma` (luma-cli.exe on Windows): Steam launch wrapper (`luma run`), deploy/undeploy, nxm links, steam-add
+  Luma.Cli/    `luma` (luma-cli.exe on Windows): Steam launch wrapper (`luma run`), deploy/undeploy, nxm links, steam-add, desktop integration (`games --json`, `open`, `install`)
   Luma.App/    Godot project: screens, focus, input, themes, sounds, animation
 tests/         xUnit tests, run in CI without Godot or a display
 data/games/    per-game support profiles (JSON): add a game by adding a file

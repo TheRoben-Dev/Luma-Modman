@@ -568,6 +568,10 @@ public partial class Main : Control
             return;
         }
         var updater = Host.Updater;
+        if (updater.Packaged)
+        {
+            return;  // the package manager updates this copy
+        }
         AppRelease? release;
         try
         {
@@ -912,10 +916,21 @@ public partial class Main : Control
     /// <summary>Looks for installed games again (all launchers) in the background, then refreshes what's on screen.</summary>
     public void ScanGames() => ScanGames(quiet: false);
 
-    private async void ScanGames(bool quiet)
+    private async void ScanGames(bool quiet) => await ScanGamesAsync(quiet);
+
+    /// <summary>A scan that can be awaited; when one already runs, waits for that one instead.</summary>
+    public async Task ScanGamesAsync(bool quiet)
     {
-        if (Host == null || Scanning)
+        if (Host == null)
         {
+            return;
+        }
+        if (Scanning)
+        {
+            while (Scanning)
+            {
+                await ToSignal(GetTree().CreateTimer(0.2), SceneTreeTimer.SignalName.Timeout);
+            }
             return;
         }
         Scanning = true;
@@ -1368,15 +1383,41 @@ public partial class Main : Control
         }
     }
 
+    /// <summary>The window's mode before it was minimized, to restore it for a desktop request.</summary>
+    private Window.ModeEnum _shownMode = Window.ModeEnum.Windowed;
+
     /// <summary>Called every frame; checks the inbox about once a second.</summary>
     private void PollNxmInbox(double delta)
     {
         _inboxClock += delta;
+        if (GetWindow().Mode is var mode and not Window.ModeEnum.Minimized)
+        {
+            _shownMode = mode;
+        }
         if (_inboxClock < 1 || Host == null || GameRunning)
         {
             return;
         }
         _inboxClock = 0;
         ModActions.TakeNxmLinks();
+        // `luma open` / `luma install` from the desktop; at start, after the first scan so the game is known.
+        if (!Scanning)
+        {
+            ModActions.TakeAppRequests();
+        }
+    }
+
+    /// <summary>Raises Luma's window for a request from the desktop (`luma open`, `luma install`).</summary>
+    public void BringToFront()
+    {
+        var w = GetWindow();
+        if (w.Mode == Window.ModeEnum.Minimized)
+        {
+            w.Mode = _shownMode;
+        }
+        DisplayServer.WindowMoveToForeground();
+        w.GrabFocus();
+        // Plasma and GNOME may refuse to raise a window the user didn't click: then it flashes in the task bar.
+        DisplayServer.WindowRequestAttention();
     }
 }

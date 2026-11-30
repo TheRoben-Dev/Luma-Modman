@@ -293,6 +293,137 @@ public static class ModActions
         }
     }
 
+    /// <summary>
+    /// Picks up `luma open KEY` and `luma install ARCHIVE [--game KEY]` from the desktop. Both go
+    /// through the pages the rest of the app uses (ChoicePage, the game list, the install flow), so
+    /// they land the same way in the controller and the desktop layout.
+    /// </summary>
+    public static void TakeAppRequests()
+    {
+        List<DesktopIntegration.Request> requests;
+        try
+        {
+            requests = DesktopIntegration.Take(Host.Paths);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Warn("app inbox: " + e.Message);
+            return;
+        }
+        if (requests.Count == 0)
+        {
+            return;
+        }
+        App.BringToFront();
+        foreach (var r in requests)
+        {
+            AppLog.Info($"desktop request: {r.Action} {r.Game} {(r.Archive != null ? Path.GetFileName(r.Archive) : "")}");
+            if (r.Action == DesktopIntegration.OpenAction)
+            {
+                OpenGame(r.Game!);
+            }
+            else
+            {
+                InstallArchive(r.Archive!, r.Game);
+            }
+        }
+    }
+
+    /// <summary>A game this device doesn't list yet may have been installed since the last scan: look again once.</summary>
+    private static async Task<DetectedGame?> FindOrRescan(string key)
+    {
+        if (GameLibrary.Resolve(Host.Games.Games, key) is { } g)
+        {
+            return g;
+        }
+        await App.ScanGamesAsync(quiet: true);
+        return GameLibrary.Resolve(Host.Games.Games, key);
+    }
+
+    /// <summary>`luma open KEY`: that game's mods. An unknown key opens the game list instead.</summary>
+    public static async void OpenGame(string key)
+    {
+        if (await FindOrRescan(key) is { } game)
+        {
+            App.SetActiveGame(game.Key);
+            return;
+        }
+        App.OpenGamePicker();
+        App.Toast($"Luma hasn't found a game called \"{key}\" on this device. Pick one from the list.");
+    }
+
+    /// <summary>
+    /// `luma install ARCHIVE`: asks first, with the game preselected when one was named or only one
+    /// game can be modded, then installs it the way a dropped or downloaded archive installs
+    /// (install options when the mod has them).
+    /// </summary>
+    public static async void InstallArchive(string archive, string? key)
+    {
+        var name = Path.GetFileName(archive);
+        if (!File.Exists(archive))
+        {
+            App.Error($"{name} isn't there any more, so Luma can't install it.");
+            return;
+        }
+        if (key != null)
+        {
+            await FindOrRescan(key);
+        }
+        var games = Host.Games.Games;
+        var moddable = games.Where(g => g.Profile.Moddable).ToList();
+        if (moddable.Count == 0)
+        {
+            App.Error($"Luma hasn't found a game it can mod on this device, so {name} can't be installed.");
+            return;
+        }
+        var pre = DesktopIntegration.Preselect(games, key);
+        if (key != null && GameLibrary.Resolve(games, key) is not { Profile.Moddable: true })
+        {
+            App.Toast($"\"{key}\" isn't a game Luma can mod on this device. Pick the game for {name}.");
+        }
+        if (pre != null)
+        {
+            ConfirmArchive(archive, pre, moddable);
+        }
+        else
+        {
+            PickGameForArchive(archive, moddable);
+        }
+    }
+
+    private static void ConfirmArchive(string archive, DetectedGame game, List<DetectedGame> moddable)
+    {
+        var options = new List<(string, Action)> { ($"Install for {game.Title}", () => InstallArchiveFor(archive, game)) };
+        if (moddable.Count > 1)
+        {
+            options.Add(("Pick another game", () => PickGameForArchive(archive, moddable)));
+        }
+        options.Add(("Cancel", () => { }));
+        App.Push(new ChoicePage($"Install {Path.GetFileName(archive)} as a mod for {game.Title}?\n\n{Host.Paths.Short(archive)}", options.ToArray()));
+    }
+
+    private static void PickGameForArchive(string archive, List<DetectedGame> moddable)
+    {
+        var options = moddable.Select(g => (g.Title + (moddable.Count(o => o.Title == g.Title) > 1 ? $" ({GameText.Source(g)})" : ""),
+            (Action)(() => InstallArchiveFor(archive, g)))).ToList();
+        options.Add(("Cancel", () => { }));
+        App.Push(new ChoicePage($"Which game is {Path.GetFileName(archive)} for? Picking one installs it there.\n\n{Host.Paths.Short(archive)}", options.ToArray()));
+    }
+
+    private static void InstallArchiveFor(string archive, DetectedGame game)
+    {
+        if (Host.ActiveGame?.Key != game.Key)
+        {
+            // Work on that game, so the new mod shows in the Mods list right away.
+            App.SetActiveGame(game.Key);
+        }
+        else
+        {
+            App.SwitchTab("Mods");
+        }
+        FomodSession.InstallFile(game, archive);
+    }
+
     private static void AcceptNxm(NxmLink link)
     {
         if (link.Expired(DateTime.UtcNow))
