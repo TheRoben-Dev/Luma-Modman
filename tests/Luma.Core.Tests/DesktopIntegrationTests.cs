@@ -107,7 +107,8 @@ public class DesktopIntegrationTests : IDisposable
         Assert.Throws<ArgumentException>(() => DesktopIntegration.ParseOpen([" "]));
     }
 
-    [Fact]
+    /// <summary>`luma install` is a Linux command: these are Linux paths.</summary>
+    [LinuxFact]
     public void InstallTakesAnArchiveAndAnOptionalGame()
     {
         var cwd = "/home/deck/Downloads";
