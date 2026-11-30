@@ -38,6 +38,23 @@ internal static class Cli
         Luma never downloads games, DRM bypasses or pirated content.
         """;
 
+    /// <summary>The desktop integration commands (Linux): `games --json`, `open`, `install`.</summary>
+    private const string LinuxUsage = """
+        For desktops, launchers and file managers (Linux):
+
+          luma games --json            the installed games as JSON: key, title, store
+                                       (steam, heroic, lutris, flatpak), appId, moddable, folder
+          luma open KEY                show that game's mods in Luma (starts it if needed)
+          luma install ARCHIVE [--game KEY]
+                                       hand a mod archive to Luma: it asks which game (preselected
+                                       with --game, or when only one can be modded) and installs
+                                       it only once you confirm in the window
+        """;
+
+    private const string Disclaimer = "Luma never downloads games, DRM bypasses or pirated content.";
+
+    private static string FullUsage => Luma.Core.Platform.IsWindows ? Usage : Usage.Replace(Disclaimer, LinuxUsage.Trim('\n') + "\n\n" + Disclaimer);
+
     /// <summary>The --wait helpers log to logs/steam-helper.log next to the app's own log.</summary>
     private static void OpenHelperLog(AppHost host) => AppLog.Open(Path.Combine(host.Paths.Data, "logs"), "steam-helper.log");
 
@@ -45,28 +62,48 @@ internal static class Cli
     private static readonly TimeSpan WaitLimit = TimeSpan.FromHours(6);
 
     /// <summary>Starts Luma (next to this binary) unless it's already running; it picks up the link from its inbox.</summary>
-    private static void StartAppIfNeeded(AppHost host)
+    /// <param name="detach">Linux desktop requests: the app gets its own session and no stdio of ours, so a launcher
+    /// that waits for this command's output isn't held until Luma closes.</param>
+    private static void StartAppIfNeeded(AppHost host, bool detach = false, string saved = "Link saved. Luma picks it up the next time it starts.")
     {
-        if (File.Exists(host.PidFile) && int.TryParse(File.ReadAllText(host.PidFile).Trim(), out var pid) && Luma.Core.Platform.ProcessAlive(pid))
+        if (AppRunning(host))
         {
             return;
         }
         var app = Path.Combine(AppContext.BaseDirectory, Luma.Core.Platform.AppBinary);
-        if (File.Exists(app))
+        if (!File.Exists(app))
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(app) { UseShellExecute = false });
+            Console.WriteLine(saved);
+        }
+        else if (detach && !Luma.Core.Platform.IsWindows)
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo("/bin/sh") { UseShellExecute = false };
+            psi.ArgumentList.Add("-c");
+            psi.ArgumentList.Add("""
+                if command -v setsid >/dev/null 2>&1; then setsid -f "$0" </dev/null >/dev/null 2>&1; else "$0" </dev/null >/dev/null 2>&1 & fi
+                """);
+            psi.ArgumentList.Add(app);
+            using var p = System.Diagnostics.Process.Start(psi);
+            p?.WaitForExit(5000);
         }
         else
         {
-            Console.WriteLine("Link saved. Luma picks it up the next time it starts.");
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(app) { UseShellExecute = false });
         }
     }
+
+    private static bool AppRunning(AppHost host) =>
+        File.Exists(host.PidFile) && int.TryParse(File.ReadAllText(host.PidFile).Trim(), out var pid) && Luma.Core.Platform.ProcessAlive(pid);
+
+    /// <summary>A game key or profile id from the last scan, else a fresh scan that writes nothing.</summary>
+    private static Luma.Core.Detection.DetectedGame? Known(AppHost host, string key) =>
+        GameLibrary.Resolve(host.Games.Games, key) ?? GameLibrary.Resolve(host.Games.Scan(save: false), key);
 
     /// <summary>A detected game by key ("steam:489830") or profile id ("skyrimse").</summary>
     public static Luma.Core.Detection.DetectedGame FindGame(AppHost host, string key)
     {
         var games = host.Games.Games.Count > 0 ? host.Games.Games : host.Games.Scan();
-        return games.FirstOrDefault(g => g.Key == key) ?? games.FirstOrDefault(g => g.Profile.Id == key)
+        return GameLibrary.Resolve(games, key)
             ?? throw new ArgumentException($"no installed game \"{key}\" (see `luma games`)");
     }
 
@@ -74,11 +111,18 @@ internal static class Cli
     {
         if (args.Length == 0 || args[0] is "-h" or "--help" or "help")
         {
-            Console.WriteLine(Usage);
+            Console.WriteLine(FullUsage);
             return args.Length == 0 ? 2 : 0;
         }
         try
         {
+            if (!Luma.Core.Platform.IsWindows && args is ["games", "--json"])
+            {
+                // Same scan as `luma games`, but nothing is written: not even the cached list or Luma's folders.
+                var library = new GameLibrary(new Luma.Core.AppPaths());
+                Console.WriteLine(DesktopIntegration.GamesJson(library.Scan(save: false)));
+                return 0;
+            }
             var host = new AppHost { RuntimesInBackground = false };
             switch (args[0])
             {
@@ -98,6 +142,31 @@ internal static class Cli
                     }
                     StartAppIfNeeded(host);
                     return 0;
+                case "open" when !Luma.Core.Platform.IsWindows:
+                {
+                    var request = DesktopIntegration.ParseOpen(args[1..]);
+                    var known = Known(host, request.Game!) != null;
+                    if (!known)
+                    {
+                        Console.Error.WriteLine($"luma: no installed game \"{request.Game}\" (see `luma games`); opening the game list.");
+                    }
+                    DesktopIntegration.Drop(host.Paths, request);
+                    StartAppIfNeeded(host, detach: true, saved: "Saved: Luma opens it the next time it starts.");
+                    return known ? 0 : 1;
+                }
+                case "install" when !Luma.Core.Platform.IsWindows:
+                {
+                    var request = DesktopIntegration.ParseInstall(args[1..], Environment.CurrentDirectory);
+                    request = request with { Archive = DesktopIntegration.CheckArchive(request.Archive!) };
+                    if (request.Game != null && Known(host, request.Game) is not { Profile.Moddable: true })
+                    {
+                        Console.Error.WriteLine($"luma: \"{request.Game}\" isn't an installed game Luma can mod; Luma asks which game it's for.");
+                    }
+                    DesktopIntegration.Drop(host.Paths, request);
+                    StartAppIfNeeded(host, detach: true, saved: "Saved: Luma asks about it the next time it starts.");
+                    Console.WriteLine($"{Path.GetFileName(request.Archive)} handed to Luma: confirm the install in its window.");
+                    return 0;
+                }
                 case "games" when args.Length > 1 && args[1] == "--all":
                     foreach (var g in host.Games.Catalog.Games)
                     {
@@ -275,7 +344,7 @@ internal static class Cli
                 case "pack" when args.Length > 2 && args[1] == "import":
                     return ImportPack(host, args[2]);
                 default:
-                    Console.Error.WriteLine(Usage);
+                    Console.Error.WriteLine(FullUsage);
                     return 2;
             }
         }

@@ -351,6 +351,15 @@ public partial class DesktopSettings : HSplitContainer
                 var prev = updater.PreviousVersion is { } pv ? $" ({pv})" : "";
                 Act($"Roll back to previous version{prev}…", () => App.Confirm($"Go back to the previous Luma{prev}? The app restarts.", "Roll back", App.RollbackApp));
             }
+        }
+        else
+        {
+            Text(updater.Packaged
+                ? "This copy of Luma came from a package: your package manager or software center updates it."
+                : "This copy can't update itself (development build or package). Use the installer to update.");
+        }
+        if (updater.CanSelfUpdate || (updater.Packaged && updater.IsInstall))
+        {
             var dir = updater.InstallDir;
             bool added;
             try
@@ -363,10 +372,6 @@ public partial class DesktopSettings : HSplitContainer
             }
             Act(added ? "Add Luma to Steam again (refresh art)" : "Add Luma to Steam", () => SettingsScreen.AddToSteam(dir),
                 $"A Steam shortcut with Luma's own art, so it opens from {GameText.SteamTvMode}.");
-        }
-        else
-        {
-            Text("This copy can't update itself (development build or package). Use the installer to update.");
         }
         Text("Luma installs mods only from the sites you connect, never games, DRM bypasses or pirated content.");
     }

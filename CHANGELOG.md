@@ -3,6 +3,15 @@
 Player-facing changes per release. The section for a version opens its GitHub release notes and
 the in-app "What's new" page.
 
+## 0.26.0
+
+- Desktops, launchers and file managers on Linux can now call Luma:
+  - `luma games --json` lists the installed games as JSON (key, title, store, Steam app id, whether it can be modded, folder). It scans the same way as `luma games` and writes nothing.
+  - `luma open <game>` brings Luma up on that game's mods, starting it if it isn't open. A game Luma doesn't know opens the game list with a short note instead.
+  - `luma install <archive> [--game <game>]` hands a mod archive to Luma, which asks which game it's for (already picked when you name one, or when only one of your games can be modded) and installs it the same way as a download, install options included, only after you confirm in the window.
+  - All of this works the same in the controller and desktop layouts. Windows is unchanged.
+- Copies of Luma installed from a distribution package (marked by `/usr/share/luma/packaged`, or `LUMA_PACKAGED=1`) hide Luma's own updater: the package manager updates them.
+
 ## 0.25.2
 
 - "Copy the launch option" now really pastes in Steam's Game Mode. Game Mode runs Steam and Luma on separate displays, so Steam never saw what Luma copied and pasting gave only a "v". Luma now holds the copied text on every display of the session (Steam's included) for half an hour, or until you copy something else. Nothing extra needs to be installed.

@@ -225,7 +225,11 @@ public partial class DesktopShell
     {
         yield return new MenuItem("Changelog", App.ShowChangelog);
         yield return new MenuItem("Open the app log file", OpenLogFile);
-        yield return new MenuItem("Check for Luma updates", () => App.CheckForAppUpdate(silent: false), "", Host.Updater.CanSelfUpdate);
+        if (!Host.Updater.Packaged)
+        {
+            // A packaged copy is updated by the package manager: no updater at all.
+            yield return new MenuItem("Check for Luma updates", () => App.CheckForAppUpdate(silent: false), "", Host.Updater.CanSelfUpdate);
+        }
         yield return Separator;
         yield return new MenuItem("Keyboard shortcuts", () => App.Push(new ChoicePage(string.Join("\n", DesktopSettings.Shortcuts), ("Close", () => { }))));
         yield return new MenuItem($"About Luma {Luma.Host.Updates.AppUpdater.DisplayVersion(Host.Updater.CurrentVersion)}", () => App.Push(new ChoicePage(

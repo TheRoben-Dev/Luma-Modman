@@ -265,16 +265,18 @@ public partial class SettingsScreen : TwoPaneScreen
                     $"Go back to the previous Luma{prev}? The app restarts.", "Roll back", App.RollbackApp)));
             }
         }
-        if (updater.CanSelfUpdate)
+        if (updater.CanSelfUpdate || (updater.Packaged && updater.IsInstall))
         {
             var dir = updater.InstallDir;
             var added = Try(() => SteamSetup.IsAdded(Host.Paths.Home, dir), false, "Steam's shortcuts", col);
             Add(new ActionButton(added ? "Add Luma to Steam again (refresh art)" : "Add Luma to Steam", () => AddToSteam(dir),
                 $"A Steam shortcut with Luma's own art, so it opens from {GameText.SteamTvMode}."));
         }
-        else
+        if (!updater.CanSelfUpdate)
         {
-            col.AddChild(UiTheme.Label("This copy can't update itself (development build or package). Use the installer to update.",
+            col.AddChild(UiTheme.Label(updater.Packaged
+                    ? "This copy of Luma came from a package: your package manager or software center updates it."
+                    : "This copy can't update itself (development build or package). Use the installer to update.",
                 UiTheme.SmallSize + 1, UiTheme.Dim, wrap: true));
         }
         col.AddChild(UiTheme.Label("Luma installs mods only from the sites you connect, never games, DRM bypasses or pirated content.", UiTheme.SmallSize + 1, UiTheme.Dim, wrap: true));

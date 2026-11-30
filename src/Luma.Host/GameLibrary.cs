@@ -45,12 +45,18 @@ public sealed class GameLibrary
     }
 
     /// <summary>Scans every launcher (Steam incl. SD cards, Heroic, Lutris; native and Flatpak). Safe to call off the main thread.</summary>
-    public IReadOnlyList<DetectedGame> Scan(CancellationToken ct = default)
+    /// <param name="save">Keep the result as the cached list; false leaves Luma's files alone (`luma games --json`).</param>
+    public IReadOnlyList<DetectedGame> Scan(CancellationToken ct = default, bool save = true)
     {
         var found = _detector.Scan(ct);
         var installs = _detector.LastInstalls;
         AppLog.Info($"scan: {installs.Count} installs, {found.Count} supported ({string.Join(", ", found.Select(f => f.Profile.Id))})");
         ScannedAt = DateTime.UtcNow;
+        Games = found;
+        if (!save)
+        {
+            return found;
+        }
         try
         {
             AppHost.SaveJson(_paths.LibraryCacheFile, new LibraryCache { ScannedAt = ScannedAt.Value, Installs = installs.ToList() });
@@ -59,7 +65,6 @@ public sealed class GameLibrary
         {
             AppLog.Warn("library cache: " + e.Message);
         }
-        Games = found;
         return found;
     }
 
@@ -67,6 +72,17 @@ public sealed class GameLibrary
     public void NotifyChanged() => Changed?.Invoke();
 
     public DetectedGame? Find(string? key) => key == null ? null : Games.FirstOrDefault(g => g.Key == key);
+
+    /// <summary>A game by key ("steam:489830") or, failing that, by profile id ("skyrimse"): what the command line takes.</summary>
+    public static DetectedGame? Resolve(IEnumerable<DetectedGame> games, string? key)
+    {
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            return null;
+        }
+        var list = games as IReadOnlyList<DetectedGame> ?? games.ToList();
+        return list.FirstOrDefault(g => g.Key == key) ?? list.FirstOrDefault(g => g.Profile.Id == key);
+    }
 
     /// <summary>Where Luma looks, for the "no games found" page.</summary>
     public static readonly string[] Locations =
