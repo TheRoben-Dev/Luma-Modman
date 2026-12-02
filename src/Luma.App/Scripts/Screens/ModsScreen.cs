@@ -65,7 +65,8 @@ public partial class ModsScreen : Screen, TouchScroll.IReorder
         if (state.Mods.Count > 0)
         {
             var count = UiTheme.Label($"{on} of {state.Mods.Count} on", UiTheme.FontSize, UiTheme.Dim);
-            count.SizeFlagsVertical = SizeFlags.ShrinkEnd;
+            // Dossier's serif title carries more space under its baseline: centre the count beside it.
+            count.SizeFlagsVertical = UiTheme.Dossier ? SizeFlags.ShrinkCenter : SizeFlags.ShrinkEnd;
             title.AddChild(count);
         }
         var deployed = mods.IsDeployed(game);

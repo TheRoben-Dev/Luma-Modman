@@ -259,8 +259,8 @@ public abstract partial class Screen : MarginContainer
             CustomMinimumSize = new Vector2(Mathf.Min(1120, view.X * 0.88f), Mathf.Min(600, (view.Y - 56) * 0.84f)),
         };
         var box = UiTheme.Box(UiTheme.Panel, 1, 22, UiTheme.Line);
-        box.ShadowColor = new Color(0, 0, 0, 0.55f);
-        box.ShadowSize = 28;
+        box.ShadowColor = new Color(0, 0, 0, UiTheme.Spec.Flat ? 0 : 0.55f);
+        box.ShadowSize = UiTheme.Spec.Flat ? 0 : 28;
         box.ShadowOffset = new Vector2(0, 10);
         box.ContentMarginLeft = box.ContentMarginRight = 30;
         box.ContentMarginTop = box.ContentMarginBottom = 26;
@@ -270,11 +270,60 @@ public abstract partial class Screen : MarginContainer
         return center;
     }
 
+    private const string SectionMeta = "dossier_section";
+
+    /// <summary>
+    /// Dossier's indexed section: a two-digit number, a tracked mono caps label and a hairline rule
+    /// to the edge. The number counts the sections before it in the same column, so it is right
+    /// however and whenever the page builds.
+    /// </summary>
+    private static Control IndexedSection(string text)
+    {
+        var row = new HBoxContainer { CustomMinimumSize = new Vector2(0, 38) };
+        row.SetMeta(SectionMeta, true);
+        row.AddThemeConstantOverride("separation", 14);
+        var num = UiTheme.CapsLabel("01", UiTheme.SmallSize, UiTheme.Text);
+        row.Ready += () =>
+        {
+            var n = 1;
+            foreach (var sibling in row.GetParent().GetChildren())
+            {
+                if (sibling == row)
+                {
+                    break;
+                }
+                if (sibling.HasMeta(SectionMeta) && !sibling.IsQueuedForDeletion())
+                {
+                    n++;
+                }
+            }
+            num.Text = $"{n:00}";
+        };
+        var label = UiTheme.CapsLabel(text);
+        var rule = new ColorRect { Color = UiTheme.Line, CustomMinimumSize = new Vector2(0, 1), SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkEnd, MouseFilter = MouseFilterEnum.Ignore };
+        foreach (var l in new[] { num, label })
+        {
+            l.SizeFlagsVertical = SizeFlags.ShrinkEnd;
+        }
+        row.AddChild(num);
+        row.AddChild(label);
+        // The rule sits on the labels' baseline area, a few px above the bottom.
+        var ruleBox = new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkEnd };
+        ruleBox.AddThemeConstantOverride("margin_bottom", 7);
+        ruleBox.AddChild(rule);
+        row.AddChild(ruleBox);
+        return row;
+    }
+
     protected static Control Section(string text)
     {
         var l = UiTheme.Label(text.ToUpperInvariant(), UiTheme.SmallSize, UiTheme.Dim);
         l.CustomMinimumSize = new Vector2(0, 34);
         l.VerticalAlignment = VerticalAlignment.Bottom;
+        if (UiTheme.Dossier)
+        {
+            return IndexedSection(text);
+        }
         if (UiTheme.Nightgrid)
         {
             // "// SECTION" headers with a magenta slash pair.

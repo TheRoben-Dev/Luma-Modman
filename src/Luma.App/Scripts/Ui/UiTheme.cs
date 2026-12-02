@@ -9,6 +9,9 @@ public enum Decor
     DotGrid,
     Scanlines,
     PixelGrid,
+
+    /// <summary>Dossier: the pre-rendered dot-matrix space scene (see PhotonField).</summary>
+    PhotonField,
 }
 
 /// <summary>One selectable look. All themes are original palettes; retro ones only evoke an era.</summary>
@@ -26,6 +29,17 @@ public sealed record ThemeSpec(string Id, string Label, string Blurb)
     public Color Bad { get; init; }
     public Color Info { get; init; } = new("5cc8e0");
     public Color Shell { get; init; } = new("2a303c");
+
+    /// <summary>The theme's one loud colour for rare marks (tab underline, badges). Defaults to Accent.</summary>
+    public Color? SignalColor { get; init; }
+
+    public Color Signal => SignalColor ?? Accent;
+
+    /// <summary>Square corners with only the top-right one cut, this size in px (0 = off).</summary>
+    public int OneChamfer { get; init; }
+
+    /// <summary>No drop shadows or glows anywhere: hairline frames carry the structure.</summary>
+    public bool Flat { get; init; }
 
     /// <summary>Corner radius cap (0 = square corners).</summary>
     public int Radius { get; init; } = 10;
@@ -115,6 +129,15 @@ public static class UiTheme
             Shell = new("6c6f80"), Radius = 3, Hairline = 1, Bevel = 3, FontKind = "chakra", Upper = true,
             Glow = 0f, Wordmark = "LUMA", Tiles = (0.55f, 0.42f, 0, 360),
         },
+        new("dossier", "Dossier", "Light, on record: ink and paper with one Signal red, hairline frames, serif headlines and a dot-matrix photon field in deep space.")
+        {
+            // Neutrals lead; Signal red is kept for one to three marks per view.
+            Bg = new("050506"), Panel = new("0a0a0c", 0.8f), PanelHi = new("131316"), Line = new("3a3a40"),
+            Accent = new("eceae5"), Text = new("eceae5"), Dim = new("9a9893"),
+            Good = new("b4c0ab"), Warn = new("cdb07a"), Bad = new("e3263c"), Info = new("9a9893"),
+            SignalColor = new("e3263c"), Shell = new("131316"), Radius = 0, OneChamfer = 8, Hairline = 1, Flat = true,
+            FontKind = "dossier", Decor = Decor.PhotonField, Glow = 0f, Wordmark = "Luma", Tiles = (0.05f, 0.13f, 0, 360),
+        },
     ];
 
     public static ThemeSpec Spec { get; private set; } = Themes[0];
@@ -133,6 +156,11 @@ public static class UiTheme
     public static string Name => Spec.Id;
     public static bool Terminal => Name == "terminal";
     public static bool Nightgrid => Name == "nightgrid";
+
+    /// <summary>The Dossier theme: serif display type, mono caps labels, indexed sections, crosshair corners.</summary>
+    public static bool Dossier => Name == "dossier";
+
+    public static Color Signal => Spec.Signal;
 
     /// <summary>The 32-bit 3D theme: the library draws real 3D cartridges.</summary>
     public static bool Poly3D => Name == "polygon";
@@ -205,6 +233,11 @@ public static class UiTheme
             }
             return theme;
         }
+        if (theme.Id == "dossier")
+        {
+            // Dossier's focus and active states are paper; a swatch recolours only the Signal marks.
+            return AccentFor(theme, id) is { } sig ? theme with { SignalColor = sig } : theme;
+        }
         return AccentFor(theme, id) is { } a ? theme with { Accent = a } : theme;
     }
 
@@ -218,8 +251,48 @@ public static class UiTheme
             "mono" => new FontVariation { BaseFont = new SystemFont { FontNames = MonoFonts }, SpacingGlyph = Nightgrid ? 1 : 0 },
             "pixel" => PixelFont(),
             "chakra" => ChakraFont(),
+            "dossier" => BodyFont(),
             _ => null,
         };
+    }
+
+    private static Font? _body;
+    private static Font? _display;
+    private static Font? _displayItalic;
+    private static Font? _monoLabel;
+    private static Font? _monoTight;
+
+    private static Font Bundled(string file, Func<FontFile, Font>? wrap = null)
+    {
+        var path = "res://Assets/Fonts/" + file;
+        var f = ResourceLoader.Exists(path) ? GD.Load<FontFile>(path) : null;
+        if (f == null)
+        {
+            return ThemeDB.FallbackFont;
+        }
+        return wrap?.Invoke(f) ?? f;
+    }
+
+    /// <summary>Inter (SIL OFL 1.1): Dossier's body text.</summary>
+    public static Font BodyFontShared => BodyFont();
+
+    private static Font BodyFont() => _body ??= Bundled("Inter-Regular.ttf", f => new FontVariation { BaseFont = f, Fallbacks = [new SystemFont { FontNames = ["Noto Sans", "sans-serif"] }] });
+
+    /// <summary>Instrument Serif (SIL OFL 1.1): Dossier's display face for names and headlines.</summary>
+    public static Font DisplayFont => _display ??= Bundled("InstrumentSerif-Regular.woff2", f => new FontVariation { BaseFont = f, Fallbacks = [BodyFont()] });
+
+    /// <summary>Instrument Serif Italic: one-line status sentences.</summary>
+    public static Font DisplayItalic => _displayItalic ??= Bundled("InstrumentSerif-Italic.woff2", f => new FontVariation { BaseFont = f, Fallbacks = [BodyFont()] });
+
+    /// <summary>JetBrains Mono (SIL OFL 1.1) with ~0.2 em tracking: numbers, data and caps labels.</summary>
+    public static Font MonoLabel => _monoLabel ??= Bundled("JetBrainsMono-Regular.ttf", f => new FontVariation { BaseFont = f, SpacingGlyph = 3, Fallbacks = [BodyFont()] });
+
+    /// <summary>A Dossier caps label: mono, tracked, uppercase.</summary>
+    public static Label CapsLabel(string text, int size = SmallSize, Color? color = null, int tracking = 3)
+    {
+        var l = Label(text.ToUpperInvariant(), size, color ?? Dim);
+        l.AddThemeFontOverride("font", tracking == 3 ? MonoLabel : _monoTight ??= new FontVariation { BaseFont = MonoLabel is FontVariation v ? v.BaseFont : MonoLabel, SpacingGlyph = tracking, Fallbacks = [BodyFont()] });
+        return l;
     }
 
     /// <summary>Pixelify Sans (SIL OFL 1.1, bundled under Assets/Fonts) with the mono font as fallback.</summary>
@@ -252,11 +325,11 @@ public static class UiTheme
     /// <summary>Drops the cached fonts at quit (see Main._ExitTree).</summary>
     public static void ReleaseFonts()
     {
-        foreach (var f in new[] { _font, _pixel, _chakra })
+        foreach (var f in new[] { _font, _pixel, _chakra, _display, _displayItalic, _monoLabel })
         {
             f?.Dispose();
         }
-        _font = _pixel = _chakra = null;
+        _font = _pixel = _chakra = _body = _display = _displayItalic = _monoLabel = _monoTight = null;
     }
 
     /// <summary>Chakra Petch SemiBold (SIL OFL 1.1, bundled under Assets/Fonts): squared-off, late-90s menu lettering.</summary>
@@ -284,7 +357,7 @@ public static class UiTheme
     {
         var (spec, font) = (Spec, _font);
         Spec = Themes.FirstOrDefault(t => t.Id == themeId) ?? Themes[0];
-        _font = Spec.FontKind switch { "chakra" => ChakraFont(), "pixel" => PixelFont(), _ => font };
+        _font = Spec.FontKind switch { "chakra" => ChakraFont(), "pixel" => PixelFont(), "dossier" => BodyFont(), _ => font };
         try
         {
             return build();
@@ -348,17 +421,7 @@ public static class UiTheme
             ContentMarginBottom = 10,
             BorderColor = borderColor ?? Accent,
         };
-        var r = Math.Min(radius, Spec.Radius);
-        if (Spec.Chamfer)
-        {
-            // A one-segment "radius" is a straight cut.
-            b.CornerDetail = 1;
-        }
-        else if (r <= 4)
-        {
-            b.CornerDetail = Math.Max(1, r);
-        }
-        b.SetCornerRadiusAll(r);
+        Corners(b, radius);
         var opaque = bg.A > 0.5f;
         if (border == 0 && opaque && Spec.Hairline > 0)
         {
@@ -375,6 +438,29 @@ public static class UiTheme
         b.SetBorderWidthAll(border);
         b.AntiAliasing = Spec.Radius > 4 && !Spec.Chamfer;
         return b;
+    }
+
+    /// <summary>The theme's corner shape: round, chamfered, or square with one cut corner (Dossier).</summary>
+    private static void Corners(StyleBoxFlat b, int radius)
+    {
+        if (Spec.OneChamfer > 0)
+        {
+            b.SetCornerRadiusAll(0);
+            b.CornerRadiusTopRight = radius <= 0 ? 0 : Math.Min(Math.Max(4, radius), Spec.OneChamfer);
+            b.CornerDetail = 1;
+            return;
+        }
+        var r = Math.Min(radius, Spec.Radius);
+        if (Spec.Chamfer)
+        {
+            // A one-segment "radius" is a straight cut.
+            b.CornerDetail = 1;
+        }
+        else if (r <= 4)
+        {
+            b.CornerDetail = Math.Max(1, r);
+        }
+        b.SetCornerRadiusAll(r);
     }
 
     private static StyleBoxFlat Thin(Color c)
@@ -394,20 +480,12 @@ public static class UiTheme
     {
         var b = new StyleBoxFlat
         {
-            BgColor = Accent with { A = Spec.Light ? 0.14f : Nightgrid ? 0.12f : 0.16f },
+            BgColor = Accent with { A = Spec.Light ? 0.14f : Nightgrid ? 0.12f : Dossier ? 0.07f : 0.16f },
             BorderColor = Accent,
         };
-        b.SetBorderWidthAll(3);
-        var r = Math.Min(10, Spec.Radius);
-        if (Spec.Chamfer)
-        {
-            b.CornerDetail = 1;
-        }
-        else if (r <= 4)
-        {
-            b.CornerDetail = Math.Max(1, r);
-        }
-        b.SetCornerRadiusAll(r);
+        // Dossier's line weight: 1 px, 2 px when active.
+        b.SetBorderWidthAll(Dossier ? 2 : 3);
+        Corners(b, 10);
         b.AntiAliasing = Spec.Radius > 4 && !Spec.Chamfer;
         return b;
     }
@@ -427,6 +505,12 @@ public static class UiTheme
     public static Label Label(string text, int size = FontSize, Color? color = null, bool wrap = false)
     {
         var l = new Label { Text = text };
+        if (Dossier && size >= TitleSize)
+        {
+            // Names and headlines in Instrument Serif, a touch larger: the serif sits small for its size.
+            l.AddThemeFontOverride("font", DisplayFont);
+            size += 8;
+        }
         l.AddThemeFontSizeOverride("font_size", size);
         if (color is { } c)
         {

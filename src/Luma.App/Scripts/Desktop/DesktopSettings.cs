@@ -99,6 +99,7 @@ public partial class DesktopSettings : HSplitContainer
         }
         var name = Current;
         var summary = Categories.First(c => c.Name == name).Summary;
+        _headingIndex = 0;
         _page.AddChild(DesktopTheme.Label(name, null, DesktopTheme.FontSize + 6));
         _page.AddChild(DesktopTheme.Label(summary, DesktopTheme.Dim, wrap: true));
         _page.AddChild(new HSeparator());
@@ -132,8 +133,33 @@ public partial class DesktopSettings : HSplitContainer
 
     private void Text(string text, Color? color = null) => _page.AddChild(DesktopTheme.Label(text, color ?? DesktopTheme.Dim, wrap: true));
 
+    private int _headingIndex;
+
     private void Heading(string text)
     {
+        _headingIndex++;
+        if (UiTheme.Dossier)
+        {
+            // Indexed section: "02  DEVICES" and a hairline rule to the edge.
+            var row = new HBoxContainer { CustomMinimumSize = new Vector2(0, 30) };
+            row.AddThemeConstantOverride("separation", 12);
+            var num = DesktopTheme.Label($"{_headingIndex:00}", DesktopTheme.Text, DesktopTheme.SmallSize);
+            num.AddThemeFontOverride("font", UiTheme.MonoLabel);
+            var name = DesktopTheme.Label(text.ToUpperInvariant(), DesktopTheme.Dim, DesktopTheme.SmallSize);
+            var rule = new ColorRect { Color = DesktopTheme.Line, CustomMinimumSize = new Vector2(0, 1), SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
+            foreach (var c in new Control[] { num, name })
+            {
+                c.SizeFlagsVertical = SizeFlags.ShrinkEnd;
+            }
+            var ruleBox = new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkEnd };
+            ruleBox.AddThemeConstantOverride("margin_bottom", 6);
+            ruleBox.AddChild(rule);
+            row.AddChild(num);
+            row.AddChild(name);
+            row.AddChild(ruleBox);
+            _page.AddChild(row);
+            return;
+        }
         var l = DesktopTheme.Label(text.ToUpperInvariant(), DesktopTheme.Dim, DesktopTheme.SmallSize);
         l.CustomMinimumSize = new Vector2(0, 28);
         l.VerticalAlignment = VerticalAlignment.Bottom;
@@ -255,7 +281,9 @@ public partial class DesktopSettings : HSplitContainer
             _pendingTheme = v;
             _pendingAccent = Host.Settings.Accents.GetValueOrDefault(v) ?? "";
             Refresh();
-        }), (UiTheme.Themes.FirstOrDefault(t => t.Id == themeId)?.Blurb ?? "") + " In this layout the theme sets light or dark and the accent colour.");
+        }), (UiTheme.Themes.FirstOrDefault(t => t.Id == themeId)?.Blurb ?? "") + (themeId == "dossier"
+            ? " Dossier dresses this layout too: its palette, type, frames and photon field."
+            : " In this layout the theme sets light or dark and the accent colour."));
         var pocket = themeId == "pocket";
         Row(pocket ? "Screen colour" : "Accent colour", Options(
             new[] { ("", pocket ? "Classic green" : "Theme's own") }.Concat(UiTheme.SwatchesFor(UiTheme.Themes.First(t => t.Id == themeId))), _pendingAccent, v =>
@@ -288,7 +316,7 @@ public partial class DesktopSettings : HSplitContainer
         {
             Host.SaveSettings(Host.Settings with { AnimatedBackground = on });
             App.RefreshBackground();
-        }), "A slow animation behind the menus that matches the theme. It stops while a game runs.");
+        }), "A slow animation behind the menus that matches the theme (Dossier's red ray also moves here). It stops while a game runs.");
         Row("CRT effect", Options([("off", "Off"), ("1", "Subtle"), ("2", "Medium"), ("3", "Strong")], Host.Settings.Crt ? Host.Settings.CrtLevel.ToString() : "off", v =>
         {
             Host.SaveSettings(v == "off" ? Host.Settings with { Crt = false } : Host.Settings with { Crt = true, CrtLevel = int.Parse(v) });
@@ -399,5 +427,10 @@ public partial class DesktopSettings : HSplitContainer
             _page.AddChild(row);
         }
         Act("Show the app log", () => App.Push(new LogPage()), "The app's own log: navigation, downloads, installs and errors.");
+        if (UiTheme.Dossier)
+        {
+            Heading("Record");
+            _page.AddChild(new Barcode(Barcode.BuildRecord(), DesktopTheme.Text, DesktopTheme.Dim, 40, UiTheme.MonoLabel, DesktopTheme.SmallSize));
+        }
     }
 }

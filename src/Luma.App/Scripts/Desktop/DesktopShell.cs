@@ -438,7 +438,7 @@ public partial class DesktopShell : Screen
         b.BorderWidthLeft = 4;
         b.BorderColor = color == DesktopTheme.Text ? DesktopTheme.Accent : color;
         b.ShadowColor = new Color(0, 0, 0, 0.35f);
-        b.ShadowSize = 8;
+        b.ShadowSize = UiTheme.Spec.Flat ? 0 : 8;
         return b;
     }
 

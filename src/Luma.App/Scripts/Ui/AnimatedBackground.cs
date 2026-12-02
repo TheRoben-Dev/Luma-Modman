@@ -22,6 +22,7 @@ public partial class AnimatedBackground : Control
     private readonly ColorRect? _rect;
     private readonly Poly[] _shapes = [];
     private readonly Poly3DBackdrop? _poly;
+    private readonly PhotonField? _photon;
     private double _time = StillTime;
     private double _acc;
     private bool _paused;
@@ -33,10 +34,14 @@ public partial class AnimatedBackground : Control
         set
         {
             _paused = value;
-            SetProcess(!value && _poly == null);
+            SetProcess(!value && _poly == null && _photon == null);
             if (_poly != null)
             {
                 _poly.Paused = value;
+            }
+            if (_photon != null)
+            {
+                _photon.Paused = value;
             }
         }
     }
@@ -50,6 +55,14 @@ public partial class AnimatedBackground : Control
             // A real 3D scene (its own low-res renderer, clock and pause).
             _poly = new Poly3DBackdrop(spec);
             AddChild(_poly);
+            SetProcess(false);
+            return;
+        }
+        if (spec.Decor == Decor.PhotonField)
+        {
+            // A pre-rendered dot-matrix scene; only its red ray moves (its own clock and pause).
+            _photon = new PhotonField(spec, animated: true);
+            AddChild(_photon);
             SetProcess(false);
             return;
         }
@@ -80,7 +93,7 @@ public partial class AnimatedBackground : Control
 
     public override void _Process(double delta)
     {
-        if (_poly != null)
+        if (_poly != null || _photon != null)
         {
             return;
         }

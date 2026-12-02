@@ -32,7 +32,11 @@ public partial class Header : HBoxContainer
     public Header(IEnumerable<string> tabs)
     {
         AddThemeConstantOverride("separation", 22);
-        var name = UiTheme.Label(UiTheme.Spec.Wordmark, 22, UiTheme.Nightgrid ? UiTheme.Text : UiTheme.AccentText);
+        var name = UiTheme.Label(UiTheme.Spec.Wordmark, UiTheme.Dossier ? 32 : 22, UiTheme.Nightgrid || UiTheme.Dossier ? UiTheme.Text : UiTheme.AccentText);
+        if (UiTheme.Dossier)
+        {
+            name.AddThemeFontOverride("font", UiTheme.DisplayFont);
+        }
         name.CustomMinimumSize = new Vector2(120, 0);
         AddChild(name);
         // The game every tab works on, with the button that switches it.
@@ -61,7 +65,10 @@ public partial class Header : HBoxContainer
                     TabClicked?.Invoke(index);
                 }
             };
-            var l = UiTheme.Label(UiTheme.Mono ? t.ToUpperInvariant() : t, UiTheme.Nightgrid ? 19 : 22);
+            // Dossier: indexed tabs in tracked mono caps ("01 MODS").
+            var l = UiTheme.Dossier
+                ? UiTheme.CapsLabel($"{index + 1:00} {t}", 15, tracking: 2)
+                : UiTheme.Label(UiTheme.Mono ? t.ToUpperInvariant() : t, UiTheme.Nightgrid ? 19 : 22);
             l.HorizontalAlignment = HorizontalAlignment.Center;
             l.MouseFilter = MouseFilterEnum.Ignore;
             l.AddThemeColorOverride("font_color", UiTheme.Dim);
@@ -85,7 +92,7 @@ public partial class Header : HBoxContainer
 
         // The underline floats over the row (not laid out by it) so it can glide between tabs.
         _underline.TopLevel = true;
-        _underline.Draw += () => _underline.DrawRect(new Rect2(Vector2.Zero, _underline.Size), UiTheme.Accent);
+        _underline.Draw += () => _underline.DrawRect(new Rect2(Vector2.Zero, _underline.Size), UiTheme.Signal);
         _tabRow.AddChild(_underline);
         // The window can be resized (desktop layout) or rescaled: keep the underline under its tab.
         _tabRow.ItemRectChanged += Relayout;
@@ -246,7 +253,7 @@ public partial class Header : HBoxContainer
 
         public override void _Draw()
         {
-            DrawCircle(new Vector2(5, 5), 5, UiTheme.Warn);
+            DrawCircle(new Vector2(5, 5), 5, UiTheme.Dossier ? UiTheme.Signal : UiTheme.Warn);
             DrawArc(new Vector2(5, 5), 5, 0, Mathf.Tau, 24, UiTheme.Bg, 1.5f, true);
         }
     }
