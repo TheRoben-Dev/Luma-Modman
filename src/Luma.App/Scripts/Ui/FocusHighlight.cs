@@ -174,6 +174,10 @@ public partial class FocusHighlight : Control
             {
                 DrawStyleBox(_style, new Rect2(Vector2.Zero, Size));
             }
+            if (UiTheme.Dossier && Size.X > 40)
+            {
+                Crosshairs.Mark(this, new Rect2(Vector2.Zero, Size), UiTheme.Dim, 5, 4);
+            }
         }
     }
 }

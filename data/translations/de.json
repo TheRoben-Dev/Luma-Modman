@@ -1283,6 +1283,11 @@
     "Right-click Steam in the taskbar tray and choose Exit, then open Steam again.": "Klick mit der rechten Maustaste auf Steam im Infobereich der Taskleiste und wähle Beenden, dann öffne Steam wieder.",
     "In Steam choose Steam → Exit (or right-click its tray icon → Exit), then open Steam again.": "Wähle in Steam Steam → Beenden (oder Rechtsklick auf das Tray-Symbol → Beenden), dann öffne Steam wieder.",
     "Luma finishes the moment Steam closes, so there's nothing else to do.": "Luma macht den Rest, sobald Steam sich schließt, du musst sonst nichts tun.",
-    "Got it": "Verstanden"
+    "Got it": "Verstanden",
+    " Dossier dresses this layout too: its palette, type, frames and photon field.": " Dossier gestaltet auch dieses Layout: Farben, Schrift, Rahmen und Photonenfeld.",
+    "A slow animation behind the menus that matches the theme (Dossier's red ray also moves here). It stops while a game runs.": "Eine langsame Animation hinter den Menüs, passend zum Theme (der rote Strahl von Dossier bewegt sich auch hier). Sie hält an, solange ein Spiel läuft.",
+    "Record": "Protokoll",
+    "Dossier": "Dossier",
+    "Light, on record: ink and paper with one Signal red, hairline frames, serif headlines and a dot-matrix photon field in deep space.": "Licht, zu Protokoll: Tinte und Papier mit einem einzigen Signalrot, Haarlinienrahmen, Serifen-Überschriften und ein Photonenfeld aus Punktmatrix im tiefen All."
   }
 }

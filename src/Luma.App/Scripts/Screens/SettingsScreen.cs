@@ -320,5 +320,10 @@ public partial class SettingsScreen : TwoPaneScreen
                 () => Luma.App.Desktop.DesktopShell.OpenFolder(label == "App log" ? System.IO.Path.GetDirectoryName(p) : p), $"Opens {Host.Paths.Short(path)} in the file manager."));
         }
         Add(new ActionButton("Open the app log file", Luma.App.Desktop.DesktopShell.OpenLogFile, "Opens the log file in a text editor, for sending with a bug report."));
+        if (UiTheme.Dossier)
+        {
+            col.AddChild(Section("Record"));
+            col.AddChild(new Barcode(Barcode.BuildRecord(), UiTheme.Text, UiTheme.Dim, 48, UiTheme.MonoLabel, UiTheme.SmallSize));
+        }
     }
 }

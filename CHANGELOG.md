@@ -3,6 +3,14 @@
 Player-facing changes per release. The section for a version opens its GitHub release notes and
 the in-app "What's new" page.
 
+## 0.27.0
+
+- New theme: **Dossier** (Settings > Appearance > Theme). Ink and paper neutrals with one Signal red used for only a few marks per screen, square frames with a single cut corner, 1 px hairlines with "+" crosshair corners instead of glow and shadows, Instrument Serif headlines, JetBrains Mono caps labels and Inter body text, numbered section headers ("01 SETUP") and numbered tabs.
+- Its background is a dot-matrix "photon field": a deep-space scene of a halftone planet struck by a beam that splits into rays, an orbit ring, a far moon, stars and faint nebula dust. It's drawn once into a single image, so it costs almost nothing on a Steam Deck. The only motion is one red ray with a slow pulse on an 8 second loop, and that stops while a game runs, while Luma is in the background, or with Animations or Animated background off.
+- Settings > About shows a scannable barcode of the build (version and platform) in this theme.
+- The accent colour row recolours Dossier's Signal red, and the theme has its own soft click sounds.
+- Works the same in the controller and desktop layouts: the desktop layout gets the same palette, fonts, frames and photon field behind translucent panes.
+
 ## 0.26.0
 
 - Desktops, launchers and file managers on Linux can now call Luma:

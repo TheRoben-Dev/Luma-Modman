@@ -222,6 +222,22 @@ public partial class Main : Control
     {
         Theme = DesktopTheme.Build();
         Input.MouseMode = Input.MouseModeEnum.Visible;
+        if (UiTheme.Spec.Decor == Decor.PhotonField)
+        {
+            // Dossier shows its photon field behind the desktop layout too (its panes are translucent).
+            var bg = new ColorRect { Color = UiTheme.Bg, MouseFilter = MouseFilterEnum.Ignore };
+            bg.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            AddChild(bg);
+            if (Host?.Settings.AnimatedBackground != false)
+            {
+                _animBg = new AnimatedBackground(UiTheme.Spec);
+                AddChild(_animBg);
+            }
+            else
+            {
+                AddChild(new PhotonField(UiTheme.Spec, animated: false));
+            }
+        }
         var open = OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--open=", StringComparison.Ordinal))?["--open=".Length..];
         _desktop = new DesktopShell { StartIn = open };
         _stack.Add(_desktop);
@@ -331,6 +347,14 @@ public partial class Main : Control
                 break;
             case Decor.PixelGrid:
                 _bgLayer.AddChild(new PixelGrid());
+                break;
+            case Decor.PhotonField:
+                if (_animBg == null)
+                {
+                    // Animated background off: the same wallpaper, standing still.
+                    _bgLayer.AddChild(new PhotonField(UiTheme.Spec, animated: false));
+                }
+                _bgLayer.AddChild(new Crosshairs(18));
                 break;
         }
         // Scanlines sit above everything (ZIndex), from the theme or the CRT setting.
@@ -683,6 +707,7 @@ public partial class Main : Control
         DesktopTheme.ReleaseFonts();
         Luma.App.Ui.Poly.Ps1.ReleaseShared();
         CoverArt.ReleaseShared();
+        PhotonField.ReleaseCache();
         UiTheme.ReleaseFonts();
         GC.Collect();
         GC.WaitForPendingFinalizers();

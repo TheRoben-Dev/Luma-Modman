@@ -28,6 +28,14 @@ public static class DesktopTheme
     public static Color Bad { get; private set; }
     public static bool Light { get; private set; }
 
+    /// <summary>Opaque panel colour for popups and dialog windows (Panel can be translucent).</summary>
+    public static Color PanelSolid { get; private set; }
+
+    /// <summary>The theme's rare loud colour (Dossier: Signal red on the current tab).</summary>
+    public static Color Signal { get; private set; }
+
+    private static bool Dossier => UiTheme.Dossier;
+
     private static Font? _font;
     private static Font? _mono;
 
@@ -44,6 +52,26 @@ public static class DesktopTheme
     {
         Light = UiTheme.Spec.Light || UiTheme.Name == "pocket";
         var accent = UiTheme.Accent;
+        if (Dossier)
+        {
+            // Ink and paper; panes are translucent over the photon field, active states invert to paper.
+            var s = UiTheme.Spec;
+            Bg = new Color("050506", 0.55f);
+            Panel = new Color("0a0a0c", 0.8f);
+            Field = new Color("070708", 0.78f);
+            Header = new Color("131316");
+            Line = s.Line;
+            Text = s.Text;
+            Dim = s.Dim;
+            Good = s.Good;
+            Warn = s.Warn;
+            Bad = s.Bad;
+            Accent = s.Accent;
+            Selection = new Color("eceae5", 0.13f);
+            PanelSolid = new Color("0a0a0c");
+            Signal = s.Signal;
+            return;
+        }
         if (Light)
         {
             Bg = new Color("f3f3f5");
@@ -73,13 +101,26 @@ public static class DesktopTheme
             Accent = accent.Luminance < 0.25f ? accent.Lightened(0.3f) : accent;
         }
         Selection = Accent with { A = Light ? 0.22f : 0.35f };
+        PanelSolid = Panel;
+        Signal = Accent;
     }
 
     private static StyleBoxFlat Flat(Color bg, int border = 0, Color? borderColor = null, int radius = 3, int padX = 6, int padY = 4)
     {
         var b = new StyleBoxFlat { BgColor = bg, BorderColor = borderColor ?? Line };
         b.SetBorderWidthAll(border);
-        b.SetCornerRadiusAll(radius);
+        if (Dossier)
+        {
+            // Square, with the one chamfered corner on framed boxes.
+            b.SetCornerRadiusAll(0);
+            b.CornerRadiusTopRight = radius >= 3 && border > 0 ? 5 : 0;
+            b.CornerDetail = 1;
+            b.AntiAliasing = false;
+        }
+        else
+        {
+            b.SetCornerRadiusAll(radius);
+        }
         b.ContentMarginLeft = b.ContentMarginRight = padX;
         b.ContentMarginTop = b.ContentMarginBottom = padY;
         return b;
@@ -91,10 +132,12 @@ public static class DesktopTheme
     public static Theme Build()
     {
         Palette();
-        _font ??= new SystemFont { FontNames = ["Segoe UI", "Inter", "Noto Sans", "Cantarell", "Ubuntu", "DejaVu Sans", "sans-serif"] };
+        _font = Dossier
+            ? UiTheme.BodyFontShared
+            : _font is SystemFont ? _font : new SystemFont { FontNames = ["Segoe UI", "Inter", "Noto Sans", "Cantarell", "Ubuntu", "DejaVu Sans", "sans-serif"] };
         var t = new Theme { DefaultFontSize = FontSize, DefaultFont = _font };
         var hover = Light ? Header.Darkened(0.04f) : Header.Lightened(0.06f);
-        var focus = Flat(Colors.Transparent, 1, Accent, 3);
+        var focus = Flat(Colors.Transparent, Dossier ? 2 : 1, Accent, 3);
         focus.DrawCenter = false;
 
         t.SetColor("font_color", "Label", Text);
@@ -146,6 +189,12 @@ public static class DesktopTheme
         t.SetTypeVariation("PaneTitle", "Label");
         t.SetColor("font_color", "PaneTitle", Dim);
         t.SetFontSize("font_size", "PaneTitle", SmallSize);
+        if (Dossier)
+        {
+            t.SetFont("font", "PaneTitle", UiTheme.MonoLabel);
+            t.SetFont("font", "HeaderLabel", UiTheme.DisplayFont);
+            t.SetFontSize("font_size", "HeaderLabel", FontSize + 12);
+        }
 
         foreach (var type in new[] { "LineEdit", "TextEdit", "SpinBox" })
         {
@@ -193,7 +242,7 @@ public static class DesktopTheme
         t.SetStylebox("tabbar_background", "TabContainer", Flat(Bg, 0, null, 0, 0, 0));
         foreach (var type in new[] { "TabContainer", "TabBar" })
         {
-            t.SetStylebox("tab_selected", type, Flat(Panel, 0, null, 0, 14, 6) .WithTop(Accent, 2));
+            t.SetStylebox("tab_selected", type, Flat(Panel, 0, null, 0, 14, 6) .WithTop(Signal, 2));
             t.SetStylebox("tab_unselected", type, Flat(Bg, 0, null, 0, 14, 6));
             t.SetStylebox("tab_hovered", type, Flat(hover, 0, null, 0, 14, 6));
             t.SetStylebox("tab_focus", type, focus);
@@ -210,9 +259,9 @@ public static class DesktopTheme
         t.SetColor("font_hover_color", "MenuBar", Text);
         t.SetColor("font_pressed_color", "MenuBar", Text);
 
-        var popup = Flat(Panel, 1, Line, 3, 2, 4);
+        var popup = Flat(PanelSolid, 1, Line, 3, 2, 4);
         popup.ShadowColor = new Color(0, 0, 0, Light ? 0.18f : 0.45f);
-        popup.ShadowSize = 8;
+        popup.ShadowSize = Dossier ? 0 : 8;
         popup.ShadowOffset = new Vector2(0, 3);
         t.SetStylebox("panel", "PopupMenu", popup);
         t.SetStylebox("hover", "PopupMenu", Flat(Selection, 0, null, 2, 6, 2));
@@ -230,22 +279,22 @@ public static class DesktopTheme
         t.SetColor("font_color", "TooltipLabel", Text);
         t.SetFontSize("font_size", "TooltipLabel", SmallSize);
 
-        var win = Flat(Panel, 1, Line, 4, 0, 0);
+        var win = Flat(PanelSolid, 1, Line, 4, 0, 0);
         win.ExpandMarginTop = 30;
         win.ExpandMarginLeft = win.ExpandMarginRight = win.ExpandMarginBottom = 1;
         win.BorderWidthTop = 30;
         win.BorderColor = Header;
         win.ShadowColor = new Color(0, 0, 0, Light ? 0.25f : 0.55f);
-        win.ShadowSize = 16;
+        win.ShadowSize = Dossier ? 0 : 16;
         win.ShadowOffset = new Vector2(0, 6);
         t.SetStylebox("embedded_border", "Window", win);
         var winUnfocused = (StyleBoxFlat)win.Duplicate();
-        winUnfocused.ShadowSize = 6;
+        winUnfocused.ShadowSize = Dossier ? 0 : 6;
         t.SetStylebox("embedded_unfocused_border", "Window", winUnfocused);
         t.SetColor("title_color", "Window", Text);
         t.SetFontSize("title_font_size", "Window", FontSize);
         t.SetConstant("title_height", "Window", 30);
-        t.SetStylebox("panel", "AcceptDialog", Flat(Panel, 0, null, 0, 14, 12));
+        t.SetStylebox("panel", "AcceptDialog", Flat(PanelSolid, 0, null, 0, 14, 12));
         t.SetConstant("buttons_separation", "AcceptDialog", 8);
 
         t.SetStylebox("background", "ProgressBar", Flat(Field, 1, Line, 3, 0, 0));
@@ -286,6 +335,17 @@ public static class DesktopTheme
     public static Label Label(string text, Color? color = null, int size = 0, bool wrap = false)
     {
         var l = new Label { Text = text };
+        if (Dossier && size >= FontSize + 6)
+        {
+            // Names and headlines in Instrument Serif.
+            l.AddThemeFontOverride("font", UiTheme.DisplayFont);
+            size += 8;
+        }
+        else if (Dossier && size == SmallSize && text.Length > 1 && text == text.ToUpperInvariant() && text.Any(char.IsLetter))
+        {
+            // Caps labels ("GAMES", "LOG", headings) in tracked JetBrains Mono.
+            l.AddThemeFontOverride("font", UiTheme.MonoLabel);
+        }
         if (size > 0)
         {
             l.AddThemeFontSizeOverride("font_size", size);
