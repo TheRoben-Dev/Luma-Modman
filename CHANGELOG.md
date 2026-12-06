@@ -3,6 +3,14 @@
 Player-facing changes per release. The section for a version opens its GitHub release notes and
 the in-app "What's new" page.
 
+## 0.28.0
+
+- Notices no longer take over the window. In the desktop layout a notice (a game scan result, an update check, "mods are in the game", errors...) used to spread a grey panel over the whole app until it faded. They're now small toasts in the bottom-right corner, above the status bar, and everything behind them keeps working.
+- Toasts stack (up to four, newest at the bottom), and the same notice twice refreshes the one showing instead of piling up. Hover one to keep it, click it to dismiss it. Errors stay a little longer and show in red; the status bar and the log still keep every notice.
+- In the controller layout notices stack the same way above the hint bar, and never take a button press or a touch.
+- Fitting the theme: the Dossier theme shows them as hairline frames with crosshair corners, a mono "OK / NOTE / ERR" tag and one coloured stripe, no shadow.
+- Notices that only reported a result are toasts now: a modpack export (with the folder it went to) and a modpack import with nothing left to fetch by hand. Questions and confirmations (delete, uninstall, Steam restart steps, imports with mods to fetch) stay dialogs.
+
 ## 0.27.0
 
 - New theme: **Dossier** (Settings > Appearance > Theme). Ink and paper neutrals with one Signal red used for only a few marks per screen, square frames with a single cut corner, 1 px hairlines with "+" crosshair corners instead of glow and shadows, Instrument Serif headlines, JetBrains Mono caps labels and Inter body text, numbered section headers ("01 SETUP") and numbered tabs.

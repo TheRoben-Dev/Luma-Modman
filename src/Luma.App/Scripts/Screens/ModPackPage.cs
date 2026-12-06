@@ -184,7 +184,13 @@ public static class PackActions
                 msg += $"\n\nNot put inside, because their sites or authors don't allow passing files on: {string.Join(", ", r.NotBundled.Take(6))}{(r.NotBundled.Count > 6 ? "…" : "")}. Whoever imports the pack downloads those from the site.";
             }
             AppLog.Info($"exported modpack {r.File} ({r.Bundled} bundled, {r.Listed} listed)");
-            App.Push(new ChoicePage(msg, ("Open the folder", () => OS.ShellOpen(Path.GetDirectoryName(r.File)!)), ("Done", () => { })));
+            if (full && r.NotBundled.Count > 0)
+            {
+                // Something the player should know before sharing it: worth a dialog.
+                App.Push(new ChoicePage(msg, ("Open the folder", () => OS.ShellOpen(Path.GetDirectoryName(r.File)!)), ("Done", () => { })));
+                return;
+            }
+            App.Success($"{msg} In {Host.Paths.Short(Path.GetDirectoryName(r.File)!)}.");
         }, cancellable: false);
     }
 
@@ -237,6 +243,12 @@ public static class PackActions
         {
             msg += "\n\nTo get by hand (they take their place in the order when they arrive):\n" +
                 string.Join("\n", manual.Take(6).Select(m => $"• {m.Mod.Name}: {m.Note}")) + (manual.Count > 6 ? $"\n…and {manual.Count - 6} more." : "");
+        }
+        if (manual.Count == 0 && differ.Count == 0)
+        {
+            // Nothing to act on: a notice, not a dialog.
+            App.Success(msg);
+            return;
         }
         var options = manual.Where(m => m.Mod.PageUrl != null).Take(5)
             .Select(m => ($"Open {m.Mod.Name}'s page", (Action)(() => ModActions.OpenUrl(m.Mod.PageUrl))))

@@ -1,63 +1,92 @@
 using Godot;
+using Luma.App.Desktop;
 
 namespace Luma.App.Ui;
 
-/// <summary>Transient message at the bottom of the screen.</summary>
-public partial class Toast : PanelContainer
+public enum ToastKind
 {
-    private readonly Label _label;
-    private Tween? _tween;
+    Info,
+    Success,
+    Error,
+}
 
-    public Toast()
+/// <summary>
+/// Stack of short, non-blocking notices. It covers the window but takes no input itself, so the app
+/// stays usable while notices show: only the small cards react to the mouse (hover holds one, a click
+/// dismisses it). Controller layout: centred above the hint bar. Desktop layout: bottom-right corner,
+/// above the status bar. Newest at the bottom; the oldest go when more than <see cref="Max"/> pile up.
+/// </summary>
+public partial class Toast : Control
+{
+    public const int Max = 4;
+
+    private readonly bool _desktop;
+    private readonly VBoxContainer _col;
+
+    public Toast(bool desktop = false)
     {
+        _desktop = desktop;
+        Name = "Toasts";
         MouseFilter = MouseFilterEnum.Ignore;
-        _label = UiTheme.Label("", wrap: true);
-        _label.HorizontalAlignment = HorizontalAlignment.Center;
-        AddChild(_label);
-        Modulate = Colors.Transparent;
-        SetAnchorsPreset(LayoutPreset.CenterBottom);
-        GrowHorizontal = GrowDirection.Both;
-        GrowVertical = GrowDirection.Begin;
-        CustomMinimumSize = new Vector2(560, 0);
-        SetRestingOffset(-86);
-    }
-
-    private void SetRestingOffset(float y)
-    {
-        OffsetTop = y;
-        OffsetBottom = y;
-        // Collapse any stretched height so the panel shrinks back to its content.
-        ResetSize();
-    }
-
-    /// <summary>Theme changed: pick up the new font and colours.</summary>
-    public void Restyle() => _label.RemoveThemeColorOverride("font_color");
-
-    public void Show(string text, Color? color = null)
-    {
-        _label.Text = text;
-        AddThemeStyleboxOverride("panel", UiTheme.Box(UiTheme.PanelHi, 2, 12, color ?? UiTheme.Accent));
-        _tween?.Kill();
-        _tween = CreateTween().SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
-        if (Anim.Enabled)
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        _col = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.End };
+        _col.AddThemeConstantOverride("separation", desktop ? 8 : 10);
+        if (desktop)
         {
-            // Rise in from just below its spot.
-            // Top and bottom offsets stay equal and the height comes from the minimum size (grow
-            // up), so repeated toasts never accumulate height (deriving offset_top from Size did).
-            Modulate = Colors.Transparent;
-            SetRestingOffset(-66);
-            _tween.SetParallel();
-            _tween.TweenProperty(this, "modulate", Colors.White, Anim.Normal);
-            _tween.TweenProperty(this, "offset_bottom", -86f, Anim.Slow);
-            _tween.TweenProperty(this, "offset_top", -86f, Anim.Slow);
-            _tween.SetParallel(false);
+            _col.AnchorLeft = 1;
+            _col.AnchorRight = 1;
+            _col.AnchorTop = 0;
+            _col.AnchorBottom = 1;
+            _col.OffsetLeft = -404;
+            _col.OffsetRight = -14;
+            _col.OffsetTop = 80;
+            _col.OffsetBottom = -36;  // above the status bar
         }
         else
         {
-            SetRestingOffset(-86);
-            Modulate = Colors.White;
+            _col.AnchorLeft = 0.5f;
+            _col.AnchorRight = 0.5f;
+            _col.AnchorTop = 0;
+            _col.AnchorBottom = 1;
+            _col.OffsetLeft = -300;
+            _col.OffsetRight = 300;
+            _col.OffsetTop = 120;
+            _col.OffsetBottom = -86;  // above the hint bar
         }
-        _tween.TweenInterval(Math.Clamp(text.Length / 18.0, 2.5, 8));
-        _tween.TweenProperty(this, "modulate", Colors.Transparent, 0.4);
+        AddChild(_col);
+    }
+
+    /// <summary>Cards on screen now, oldest first (for the smoke test).</summary>
+    internal IEnumerable<ToastCard> Cards => _col.GetChildren().OfType<ToastCard>().Where(c => !c.Leaving);
+
+    /// <summary>Theme changed: notices built with the old one go.</summary>
+    public void Restyle()
+    {
+        foreach (var c in _col.GetChildren())
+        {
+            c.QueueFree();
+        }
+    }
+
+    public void Show(string text, ToastKind kind = ToastKind.Info)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return;
+        }
+        // The same notice again (a second click on Scan) refreshes the one showing instead of piling up.
+        if (Cards.LastOrDefault() is { } last && last.Text == text && last.Kind == kind)
+        {
+            last.Restart();
+            return;
+        }
+        var live = Cards.ToList();
+        for (var i = 0; i <= live.Count - Max; i++)
+        {
+            live[i].Dismiss(quick: true);
+        }
+        var card = new ToastCard(text, kind, _desktop);
+        _col.AddChild(card);
+        card.Start();
     }
 }

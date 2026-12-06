@@ -30,6 +30,8 @@ public partial class SmokeTest : Node
         // hold-to-repeat timing. It is switched on for the theme screenshots further down.
         // The first scan runs in the background; the run script sets up a fake Steam library.
         Step("mods-after-scan", () => SetAnimatedBackground(false), wait: 2.5, expect: "Browse mods", tab: "Mods");
+        // Notices are toasts above the hint bar: the page stays usable, nothing to dismiss.
+        Step("scan-toast", () => Main.Instance.ScanGames(), wait: 1.5, check: () => ToastShowing("supported game") ?? HasText("Browse mods"));
         // Real joypad and keyboard events (not actions), through Pad's translation layer.
         Step("joy-dpad-down", () => { Joy(JoyButton.DpadDown, true); Joy(JoyButton.DpadDown, false); }, expect: "BepInEx 5");
         Step("joy-dpad-up", () => { Joy(JoyButton.DpadUp, true); Joy(JoyButton.DpadUp, false); }, expect: "Browse mods");
@@ -507,13 +509,9 @@ public partial class SmokeTest : Node
         {
             FindFocusable(GetTree().Root, "Saves the modpack file")?.GrabFocus();
             Press(Pad.Accept);
-        }, wait: 2.0, expect: "Open the folder", check: () =>
-            Directory.Exists(Packs()) && Directory.EnumerateFiles(Packs(), "*.lumapack").Any() ? null : "no modpack file was written");
-        Step("modpack-export-done", () =>
-        {
-            Press(Pad.Back);
-            Press(Pad.Back);
-        }, wait: 0.8, expect: "Export this profile", tab: "Mods");
+        }, wait: 2.0, check: () =>
+            Directory.Exists(Packs()) && Directory.EnumerateFiles(Packs(), "*.lumapack").Any() ? ToastShowing("Saved Lethal Company") : "no modpack file was written");
+        Step("modpack-export-done", () => Press(Pad.Back), wait: 0.8, expect: "Export this profile", tab: "Mods");
         Step("modpack-import", () =>
         {
             FindFocusable(GetTree().Root, "Installs a .lumapack")?.GrabFocus();
@@ -572,6 +570,23 @@ public partial class SmokeTest : Node
             NoController() ?? (Shell().GameCount >= 4 ? null : $"only {Shell().GameCount} games listed"));
         Step("desktop-pick-lethal", () => Shell().PickGame("Lethal Company"), wait: 1.5, tab: "Mods", check: () =>
             Host().ActiveGame?.Title == "Lethal Company" ? null : "Lethal Company isn't the active game");
+        // Notices are small toasts in the corner, never a window-wide panel or a dialog; several stack.
+        Step("desktop-scan-toast", () => Key(Godot.Key.R, ctrl: true), wait: 1.5, check: () => ToastShowing("supported game"));
+        Step("desktop-toast-stack", () =>
+        {
+            Main.Instance.Toast("Checking for updates…");
+            Main.Instance.Error("Couldn't reach GitHub to check for updates.");
+        }, wait: 0.8, check: () =>
+        {
+            var toasts = Shell().Toasts;
+            if (toasts.Cards.Count() < 3)
+            {
+                return $"{toasts.Cards.Count()} toasts showing, expected 3";
+            }
+            var rect = toasts.Cards.First().GetGlobalRect();
+            var win = GetViewport().GetVisibleRect().Size;
+            return rect.Size.X > win.X / 3 || rect.Size.Y > win.Y / 3 ? $"a toast covers too much: {rect}" : ToastShowing("GitHub");
+        });
         Step("desktop-browse", () => Key(Godot.Key.Key2, ctrl: true), wait: 3.0, tab: "Browse", check: () =>
             Shell().BrowseView.ResultCount > 0 ? null : "no search results");
         Step("desktop-search", () =>
@@ -657,7 +672,7 @@ public partial class SmokeTest : Node
         }
         Step("desktop-export-pack", () => Key(Godot.Key.E, ctrl: true), wait: 1.2, check: () => DialogOpen("Export Default as a modpack"));
         Step("desktop-export-pack-save", () => PickFile(Path.Combine(Luma.App.Screens.PackActions.Folder, "Smoke pack.lumapack")), wait: 2.0, check: () =>
-            File.Exists(pack) ? DialogOpen("") : "no modpack file was written");
+            File.Exists(pack) ? ToastShowing("Saved Smoke pack.lumapack") : "no modpack file was written");
         Step("desktop-export-pack-done", () => Key(Godot.Key.Escape), wait: 0.8, check: NoDialogs);
         Step("desktop-import-pack", () => Key(Godot.Key.I, ctrl: true), wait: 1.2, check: () => DialogOpen("Import a modpack"));
         Step("desktop-import-pack-pick", () => PickFile(pack), wait: 1.0, check: () => DialogOpen("Please confirm"));
@@ -811,6 +826,19 @@ public partial class SmokeTest : Node
     }
 
     private static Luma.Host.AppHost Host() => Main.Instance.Host!;
+
+    /// <summary>A toast (either layout) shows <paramref name="text"/> and no dialog window is in the way.</summary>
+    private string? ToastShowing(string text)
+    {
+        var cards = All(GetTree().Root).OfType<ToastCard>().Where(c => c.IsVisibleInTree() && !c.Leaving).ToList();
+        if (!cards.Any(c => c.Text.Contains(text, StringComparison.Ordinal)))
+        {
+            return $"no toast with \"{text}\" (showing: {string.Join(" | ", cards.Select(c => c.Text))})";
+        }
+        return All(GetTree().Root).OfType<Window>().FirstOrDefault(w => w != GetTree().Root && w is not PopupMenu && w.Visible) is { } w
+            ? $"a dialog opened for a notice: {w.Title}"
+            : null;
+    }
 
     /// <summary>Some visible label or button shows <paramref name="text"/> (null), else a failure.</summary>
     private string? HasText(string text) =>
