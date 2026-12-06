@@ -1269,7 +1269,7 @@ public partial class Main : Control
         if (_desktop != null)
         {
             AppLog.Info("shown: " + text);
-            _desktop.Notify(text, DesktopTheme.Text);
+            _desktop.Notify(text, ToastKind.Info);
             return;
         }
         _toast.Show(text);
@@ -1280,11 +1280,11 @@ public partial class Main : Control
         AppLog.Warn("shown error: " + text);
         if (_desktop != null)
         {
-            _desktop.Notify(text, DesktopTheme.Bad);
+            _desktop.Notify(text, ToastKind.Error);
             return;
         }
         Feedback.Play(Cue.Error);
-        _toast.Show(text, UiTheme.Bad);
+        _toast.Show(text, ToastKind.Error);
     }
 
     public void Success(string text)
@@ -1292,11 +1292,11 @@ public partial class Main : Control
         if (_desktop != null)
         {
             AppLog.Info("shown: " + text);
-            _desktop.Notify(text, DesktopTheme.Good);
+            _desktop.Notify(text, ToastKind.Success);
             return;
         }
         Feedback.Play(Cue.Success);
-        _toast.Show(text, UiTheme.Good);
+        _toast.Show(text, ToastKind.Success);
     }
 
     /// <summary>Runs an action and shows expected failures (I/O, bad files, network) as a toast.</summary>

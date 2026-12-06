@@ -1288,6 +1288,7 @@
     "A slow animation behind the menus that matches the theme (Dossier's red ray also moves here). It stops while a game runs.": "En långsam animation bakom menyerna som passar temat (Dossiers röda stråle rör sig även här). Den stannar medan ett spel körs.",
     "Record": "Protokoll",
     "Dossier": "Dossier",
-    "Light, on record: ink and paper with one Signal red, hairline frames, serif headlines and a dot-matrix photon field in deep space.": "Ljus, till protokollet: bläck och papper med ett enda signalrött, hårfina ramar, seriferade rubriker och ett fotonfält i punktmatris ute i rymden."
+    "Light, on record: ink and paper with one Signal red, hairline frames, serif headlines and a dot-matrix photon field in deep space.": "Ljus, till protokollet: bläck och papper med ett enda signalrött, hårfina ramar, seriferade rubriker och ett fotonfält i punktmatris ute i rymden.",
+    "Click to dismiss": "Klicka för att stänga"
   }
 }

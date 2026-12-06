@@ -26,9 +26,7 @@ public partial class DesktopShell : Screen
     private Label _statusRight = null!;
     private RichTextLabel _log = null!;
     private Control _logPane = null!;
-    private PanelContainer _notice = null!;
-    private Label _noticeText = null!;
-    private Tween? _noticeTween;
+    private Toast _toasts = null!;
     private bool _fillingGames;
     private readonly Dictionary<string, Texture2D?> _covers = new();
 
@@ -113,16 +111,13 @@ public partial class DesktopShell : Screen
         root.AddChild(new HSeparator());
         root.AddChild(Margin(BuildStatusBar(), 8, 3));
 
-        _notice = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore, Modulate = Colors.Transparent };
-        _notice.SetAnchorsPreset(LayoutPreset.BottomRight);
-        _notice.GrowHorizontal = GrowDirection.Begin;
-        _notice.GrowVertical = GrowDirection.Begin;
-        _notice.OffsetRight = -14;
-        _notice.OffsetBottom = -36;
-        _noticeText = DesktopTheme.Label("", wrap: true);
-        _noticeText.CustomMinimumSize = new Vector2(320, 0);
-        _notice.AddChild(_noticeText);
-        AddChild(_notice);
+        // Notices float over the bottom-right corner. Not a child of this (a MarginContainer), which would
+        // stretch them over the whole window: a full-size layer that lets every click through.
+        var layer = new Control { MouseFilter = MouseFilterEnum.Ignore, TopLevel = true, ZIndex = 50 };
+        layer.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        _toasts = new Toast(desktop: true);
+        layer.AddChild(_toasts);
+        AddChild(layer);
 
         FillGames();
         RefreshGame();
@@ -413,34 +408,19 @@ public partial class DesktopShell : Screen
         _statusRight.Text = string.Join("   |   ", parts);
     }
 
-    /// <summary>Main's Toast / Success / Error in this layout: the status bar, a short notice and the log.</summary>
-    public void Notify(string text, Color color)
+    /// <summary>Main's Toast / Success / Error in this layout: a toast in the corner, the status bar and the log.</summary>
+    public void Notify(string text, ToastKind kind)
     {
         if (_status == null)
         {
             return;
         }
         _status.Text = text;
-        _status.AddThemeColorOverride("font_color", color);
-        _noticeText.Text = text;
-        _notice.AddThemeStyleboxOverride("panel", NoticeBox(color));
-        _noticeTween?.Kill();
-        _notice.Modulate = Colors.White;
-        _noticeTween = _notice.CreateTween();
-        _noticeTween.TweenInterval(color == DesktopTheme.Bad ? 6 : 3.5);
-        _noticeTween.TweenProperty(_notice, "modulate:a", 0f, 0.4);
+        _status.AddThemeColorOverride("font_color", kind switch { ToastKind.Error => DesktopTheme.Bad, ToastKind.Success => DesktopTheme.Good, _ => DesktopTheme.Text });
+        _toasts.Show(text, kind);
     }
 
-    private static StyleBoxFlat NoticeBox(Color color)
-    {
-        var b = DesktopTheme.Frame(10);
-        b.BgColor = DesktopTheme.Header;
-        b.BorderWidthLeft = 4;
-        b.BorderColor = color == DesktopTheme.Text ? DesktopTheme.Accent : color;
-        b.ShadowColor = new Color(0, 0, 0, 0.35f);
-        b.ShadowSize = UiTheme.Spec.Flat ? 0 : 8;
-        return b;
-    }
+    internal Toast Toasts => _toasts;
 
     private long _logOffset;
     private double _logClock;
